@@ -1,0 +1,4691 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D-моделі атомів хімічних елементів</title>
+  <meta
+    name="description"
+    content="Інтерактивна 3D-візуалізація атомів усіх 118 хімічних елементів на Three.js: оболонки Бора, електронна хмара, хімічні зв’язки, ізотопи, іони та періодична таблиця."
+  />
+
+  <!-- Кириличні наукові шрифти -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Exo+2:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <style>
+:root {
+  --bg-deep: #060911;
+  --bg-panel: rgba(11, 17, 30, 0.86);
+  --bg-panel-solid: #0b111e;
+  --bg-card: rgba(15, 23, 42, 0.72);
+  --bg-elevated: rgba(30, 41, 59, 0.62);
+  --border-subtle: rgba(148, 163, 184, 0.14);
+  --border-strong: rgba(148, 163, 184, 0.28);
+
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+
+  --proton: #ff4d6d;
+  --proton-soft: rgba(255, 77, 109, 0.14);
+  --neutron: #7b93b3;
+  --neutron-soft: rgba(123, 147, 179, 0.16);
+  --electron: #22d3ee;
+  --electron-soft: rgba(34, 211, 238, 0.14);
+  --valence: #fbbf24;
+  --valence-soft: rgba(251, 191, 36, 0.16);
+  --accent: #38bdf8;
+
+  --font-display: 'Exo 2', 'Inter', system-ui, sans-serif;
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+
+  --topbar-h: 58px;
+  --sidebar-w: 360px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: var(--bg-deep);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+button,
+input {
+  font-family: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* ─── КАРКАС ДОДАТКУ ──────────────────────────────────────── */
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  min-height: 580px;
+  background:
+    radial-gradient(ellipse 65% 55% at 38% 42%, rgba(14, 42, 74, 0.42), transparent 70%),
+    radial-gradient(ellipse 40% 35% at 85% 15%, rgba(64, 22, 48, 0.2), transparent 70%),
+    var(--bg-deep);
+}
+
+/* ─── ВЕРХНЯ ПАНЕЛЬ ───────────────────────────────────────── */
+.topbar {
+  height: var(--topbar-h);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 18px;
+  background: rgba(8, 12, 22, 0.88);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border-subtle);
+  z-index: 40;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.brand-mark {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  color: var(--electron);
+  background: linear-gradient(135deg, rgba(34, 211, 238, 0.16), rgba(255, 77, 109, 0.12));
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  flex-shrink: 0;
+}
+
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.brand-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.brand-sub {
+  font-size: 11px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+/* Легенда кольорів у хедері */
+.legend-bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  background: rgba(15, 23, 42, 0.65);
+  border: 1px solid var(--border-subtle);
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.legend-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.legend-dot.is-proton {
+  background: var(--proton);
+  box-shadow: 0 0 8px rgba(255, 77, 109, 0.65);
+}
+
+.legend-dot.is-neutron {
+  background: var(--neutron);
+}
+
+.legend-dot.is-electron {
+  background: var(--electron);
+  box-shadow: 0 0 8px rgba(34, 211, 238, 0.65);
+}
+
+.legend-dot.is-valence {
+  background: var(--valence);
+  box-shadow: 0 0 8px rgba(251, 191, 36, 0.65);
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* ─── КНОПКИ ──────────────────────────────────────────────── */
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: rgba(15, 23, 42, 0.72);
+  color: var(--text-primary);
+  font-size: 12.5px;
+  font-weight: 500;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.btn-ghost:hover:not(:disabled) {
+  background: rgba(30, 41, 59, 0.9);
+  border-color: var(--border-strong);
+}
+
+.btn-ghost.is-active {
+  border-color: rgba(56, 189, 248, 0.5);
+  background: rgba(14, 116, 144, 0.22);
+  color: #e0f2fe;
+}
+
+.btn-ghost:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: rgba(15, 23, 42, 0.75);
+  color: var(--text-primary);
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.btn-icon:hover:not(:disabled) {
+  background: rgba(30, 41, 59, 0.95);
+  border-color: var(--border-strong);
+}
+
+.btn-icon:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.btn-mini {
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  background: rgba(15, 23, 42, 0.65);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 500;
+  transition: all 0.15s ease;
+}
+
+.btn-mini:hover:not(:disabled) {
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+  background: rgba(30, 41, 59, 0.85);
+}
+
+.btn-mini:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+/* ─── ОСНОВНА РОБОЧА ОБЛАСТЬ ──────────────────────────────── */
+.workspace {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--sidebar-w);
+  position: relative;
+}
+
+.stage-column {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+/* ─── 3D СЦЕНА ────────────────────────────────────────────── */
+.viewport {
+  flex: 1;
+  min-height: 240px;
+  position: relative;
+  overflow: hidden;
+}
+
+#scene-container {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+#scene-container canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+/* Плаваючий HUD зверху ліворуч */
+.hud-overlay {
+  position: absolute;
+  top: 14px;
+  left: 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.hud-badge {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  border-radius: var(--radius-md);
+  background: rgba(8, 13, 24, 0.72);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border-subtle);
+}
+
+.hud-symbol {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.hud-info {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.hud-name {
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.hud-meta {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.hud-perf {
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(52, 211, 153, 0.35);
+  color: #6ee7b7;
+  font-size: 11px;
+  font-weight: 500;
+  backdrop-filter: blur(8px);
+}
+
+/* Плаваючі дії камери зверху праворуч */
+.hud-controls {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  z-index: 10;
+}
+
+/* Підказка керування внизу ліворуч */
+.hud-hint {
+  position: absolute;
+  left: 16px;
+  bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 10px;
+  border-radius: var(--radius-pill);
+  background: rgba(8, 13, 24, 0.56);
+  border: 1px solid rgba(148, 163, 184, 0.1);
+  color: var(--text-muted);
+  font-size: 11px;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.hud-hint kbd {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(30, 41, 59, 0.75);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+}
+
+/* WebGL Fallback */
+.webgl-fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: radial-gradient(circle at center, rgba(30, 41, 59, 0.35), var(--bg-deep));
+  z-index: 15;
+}
+
+.fallback-card {
+  max-width: 440px;
+  padding: 28px;
+  border-radius: var(--radius-lg);
+  background: var(--bg-panel);
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  text-align: center;
+}
+
+.fallback-icon {
+  color: var(--valence);
+  margin-bottom: 12px;
+}
+
+.fallback-card h2 {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: 18px;
+}
+
+.fallback-card p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+/* ─── НИЖНІЙ ДОК: ПЕРІОДИЧНА ТАБЛИЦЯ ─────────────────────── */
+.table-drawer {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  max-height: 332px;
+  background: rgba(8, 12, 22, 0.94);
+  backdrop-filter: blur(18px);
+  border-top: 1px solid var(--border-subtle);
+  transition: max-height 0.24s ease, opacity 0.2s ease, border-color 0.2s ease;
+  z-index: 20;
+}
+
+.table-drawer.is-collapsed {
+  max-height: 0;
+  opacity: 0;
+  overflow: hidden;
+  border-top-color: transparent;
+}
+
+.table-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 14px 7px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.08);
+  flex-wrap: wrap;
+}
+
+.search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 245px;
+  flex-shrink: 0;
+}
+
+.search-icon {
+  position: absolute;
+  left: 10px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.search-box input {
+  width: 100%;
+  height: 32px;
+  padding: 0 30px 0 32px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: rgba(15, 23, 42, 0.88);
+  color: var(--text-primary);
+  font-size: 12.5px;
+  transition: border-color 0.15s ease;
+}
+
+.search-box input::placeholder {
+  color: var(--text-muted);
+}
+
+.search-box input:focus {
+  border-color: rgba(56, 189, 248, 0.65);
+}
+
+.search-clear {
+  position: absolute;
+  right: 6px;
+  width: 20px;
+  height: 20px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-muted);
+  display: grid;
+  place-items: center;
+}
+
+.search-clear:hover {
+  color: var(--text-primary);
+  background: rgba(51, 65, 85, 0.6);
+}
+
+.quick-jump {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.quick-label {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-right: 2px;
+}
+
+.quick-btn {
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  background: rgba(15, 23, 42, 0.65);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  transition: all 0.14s ease;
+}
+
+.quick-btn:hover {
+  color: var(--text-primary);
+  border-color: rgba(56, 189, 248, 0.45);
+  background: rgba(14, 116, 144, 0.22);
+}
+
+.search-count {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.category-filters {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 14px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(100, 116, 139, 0.4) transparent;
+}
+
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 23px;
+  padding: 0 9px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background: rgba(15, 23, 42, 0.58);
+  color: var(--text-secondary);
+  font-size: 11px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: all 0.14s ease;
+}
+
+.filter-chip:hover {
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+
+.filter-chip.is-active {
+  color: var(--text-primary);
+  border-color: var(--chip-color, var(--accent));
+  background: rgba(30, 41, 59, 0.9);
+}
+
+.chip-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--chip-color, var(--accent));
+}
+
+.table-scroll {
+  overflow: auto;
+  padding: 4px 14px 12px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(100, 116, 139, 0.45) transparent;
+}
+
+.periodic-table {
+  display: grid;
+  grid-template-columns: 18px repeat(18, minmax(38px, 1fr));
+  grid-template-rows: 16px repeat(7, 36px) 8px repeat(2, 34px);
+  gap: 3px;
+  min-width: 780px;
+}
+
+.pt-group-label,
+.pt-period-label {
+  display: grid;
+  place-items: center;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: var(--text-muted);
+  user-select: none;
+}
+
+.pt-series-gap {
+  height: 6px;
+}
+
+.pt-series-label {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 8px;
+  font-size: 10px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.pt-ref {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  border: 1px dashed rgba(232, 121, 249, 0.35);
+  background: rgba(232, 121, 249, 0.06);
+  color: #e879f9;
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  line-height: 1.1;
+  padding: 1px;
+}
+
+.pt-ref-act {
+  border-color: rgba(244, 114, 182, 0.35);
+  background: rgba(244, 114, 182, 0.06);
+  color: #f472b6;
+}
+
+.pt-ref small {
+  font-size: 7.5px;
+  opacity: 0.78;
+}
+
+.pt-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2px;
+  border-radius: 6px;
+  border: 1px solid var(--tile-border);
+  background: var(--tile-bg);
+  color: var(--text-primary);
+  text-align: center;
+  transition: transform 0.12s ease, border-color 0.12s ease, opacity 0.15s ease, box-shadow 0.15s ease;
+  overflow: hidden;
+}
+
+.pt-tile:hover {
+  transform: translateY(-2px) scale(1.06);
+  z-index: 5;
+  border-color: var(--tile-color);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+}
+
+.pt-tile.is-selected {
+  border-color: #ffffff;
+  box-shadow: 0 0 0 1px #ffffff, 0 0 14px var(--tile-color);
+  transform: scale(1.06);
+  z-index: 6;
+}
+
+.pt-tile.is-dimmed {
+  opacity: 0.18;
+  filter: grayscale(0.5);
+}
+
+.pt-tile.is-match {
+  opacity: 1;
+  border-color: var(--tile-color);
+}
+
+.pt-z {
+  position: absolute;
+  top: 2px;
+  left: 3px;
+  font-family: var(--font-mono);
+  font-size: 7.5px;
+  line-height: 1;
+  color: rgba(241, 245, 249, 0.72);
+}
+
+.pt-sym {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--tile-color);
+  margin-top: 3px;
+}
+
+.pt-name {
+  font-size: 7px;
+  line-height: 1.05;
+  color: var(--text-secondary);
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 1px;
+}
+
+/* ─── ПРАВА БІЧНА ПАНЕЛЬ ──────────────────────────────────── */
+.inspector-sidebar {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: var(--bg-panel);
+  backdrop-filter: blur(18px);
+  border-left: 1px solid var(--border-subtle);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(100, 116, 139, 0.45) transparent;
+  z-index: 25;
+}
+
+.panel-card {
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.panel-title {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-display);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+/* Шапка картки елемента */
+.element-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.element-tile-big {
+  position: relative;
+  width: 74px;
+  height: 74px;
+  flex-shrink: 0;
+  border-radius: var(--radius-md);
+  background: var(--accent-bg, rgba(56, 189, 248, 0.14));
+  border: 1.5px solid var(--accent-border, rgba(56, 189, 248, 0.4));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.25);
+}
+
+.tile-big-z {
+  position: absolute;
+  top: 6px;
+  left: 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.tile-big-a {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-secondary);
+}
+
+.tile-big-sym {
+  font-family: var(--font-display);
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--accent, #38bdf8);
+  margin-top: 8px;
+}
+
+.tile-big-charge {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--valence);
+  margin-top: -10px;
+  margin-left: 1px;
+}
+
+.element-heading {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+}
+
+.element-heading h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+}
+
+.category-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  border: 1px solid;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.isotope-note {
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background: rgba(251, 191, 36, 0.1);
+  border: 1px solid rgba(251, 191, 36, 0.3);
+  color: #fde68a;
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+/* Лічильники частинок p / n / e */
+.particle-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+}
+
+.p-stat {
+  padding: 8px 6px;
+  border-radius: var(--radius-sm);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  border: 1px solid var(--border-subtle);
+}
+
+.p-stat.is-proton {
+  background: var(--proton-soft);
+  border-color: rgba(255, 77, 109, 0.28);
+}
+
+.p-stat.is-neutron {
+  background: var(--neutron-soft);
+  border-color: rgba(123, 147, 179, 0.28);
+}
+
+.p-stat.is-electron {
+  background: var(--electron-soft);
+  border-color: rgba(34, 211, 238, 0.28);
+}
+
+.p-stat-val {
+  font-family: var(--font-mono);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.p-stat.is-proton .p-stat-val { color: #ff8097; }
+.p-stat.is-neutron .p-stat-val { color: #b8c9e0; }
+.p-stat.is-electron .p-stat-val { color: #67e8f9; }
+
+.p-stat-lbl {
+  font-size: 10px;
+  color: var(--text-secondary);
+}
+
+/* Таблиця метаданих */
+.meta-grid {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.meta-cell {
+  padding: 7px 9px;
+  border-radius: var(--radius-sm);
+  background: rgba(15, 23, 42, 0.55);
+  border: 1px solid rgba(148, 163, 184, 0.1);
+}
+
+.meta-cell dt {
+  font-size: 10.5px;
+  color: var(--text-muted);
+  margin-bottom: 2px;
+}
+
+.meta-cell dd {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.config-block {
+  padding: 9px 10px;
+  border-radius: var(--radius-sm);
+  background: rgba(6, 10, 19, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.12);
+}
+
+.config-label {
+  font-size: 10.5px;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.config-value {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #e0f2fe;
+  word-break: break-word;
+}
+
+.shell-breakdown {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 8px;
+}
+
+.shell-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(34, 211, 238, 0.12);
+  border: 1px solid rgba(34, 211, 238, 0.3);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: #a5f3fc;
+}
+
+.shell-chip strong {
+  font-weight: 700;
+  color: var(--electron);
+}
+
+.shell-chip.is-valence {
+  background: rgba(251, 191, 36, 0.14);
+  border-color: rgba(251, 191, 36, 0.45);
+  color: #fde68a;
+}
+
+.shell-chip.is-valence strong {
+  color: var(--valence);
+}
+
+/* ─── КОНТРОЛИ НАЛАШТУВАНЬ ────────────────────────────────── */
+.segmented {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 3px;
+  border-radius: var(--radius-sm);
+  background: rgba(6, 10, 19, 0.8);
+  border: 1px solid var(--border-subtle);
+  gap: 3px;
+}
+
+.bond-info-card {
+  padding: 10px;
+  border-radius: var(--radius-sm);
+  background: rgba(14, 116, 144, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bond-info-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.bond-info-title {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #7dd3fc;
+}
+
+.bond-formula {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.bond-info-grid {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px 8px;
+}
+
+.bond-info-grid div {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.bond-info-grid dt {
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.bond-info-grid dd {
+  margin: 0;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.bond-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 5px;
+  border-top: 1px solid rgba(148, 163, 184, 0.12);
+  font-size: 10.5px;
+  color: var(--text-secondary);
+}
+
+.bond-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.bond-swatch {
+  width: 16px;
+  height: 3px;
+  border-radius: 2px;
+  display: inline-block;
+}
+
+.bond-swatch.is-covalent {
+  background: #38bdf8;
+}
+
+.bond-swatch.is-ionic {
+  background: repeating-linear-gradient(90deg, #f59e0b 0 4px, transparent 4px 7px);
+}
+
+.seg-btn {
+  height: 32px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  transition: all 0.16s ease;
+}
+
+.seg-btn:hover {
+  color: var(--text-primary);
+}
+
+.seg-btn.is-active {
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.28), rgba(34, 211, 238, 0.18));
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  color: #f0f9ff;
+}
+
+.control-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.control-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.mono-val {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.speed-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.btn-play {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  min-width: 108px;
+  padding: 0 11px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(56, 189, 248, 0.42);
+  background: rgba(14, 116, 144, 0.24);
+  color: #e0f2fe;
+  font-size: 12px;
+  font-weight: 500;
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+}
+
+.btn-play:hover {
+  background: rgba(14, 116, 144, 0.38);
+}
+
+.btn-play.is-paused {
+  border-color: rgba(251, 191, 36, 0.45);
+  background: rgba(180, 83, 9, 0.24);
+  color: #fde68a;
+}
+
+/* Повзунки */
+input[type='range'] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 5px;
+  border-radius: var(--radius-pill);
+  background: rgba(51, 65, 85, 0.85);
+  outline: none;
+}
+
+input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid #0b111e;
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.55);
+  cursor: pointer;
+}
+
+input[type='range']::-moz-range-thumb {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid #0b111e;
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.55);
+  cursor: pointer;
+}
+
+/* Свічі (тогли) */
+.toggle-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  user-select: none;
+  padding: 2px 0;
+}
+
+.switch-row span {
+  font-size: 12.5px;
+  color: var(--text-primary);
+}
+
+.switch {
+  position: relative;
+  display: inline-block;
+  width: 38px;
+  height: 22px;
+  flex-shrink: 0;
+}
+
+.switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.switch-slider {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-pill);
+  background: rgba(51, 65, 85, 0.85);
+  border: 1px solid var(--border-subtle);
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.switch-slider::before {
+  content: '';
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  left: 2px;
+  top: 2px;
+  border-radius: 50%;
+  background: #cbd5e1;
+  transition: transform 0.18s ease, background 0.18s ease;
+}
+
+.switch input:checked + .switch-slider {
+  background: rgba(14, 165, 233, 0.42);
+  border-color: rgba(56, 189, 248, 0.72);
+}
+
+.switch input:checked + .switch-slider::before {
+  transform: translateX(16px);
+  background: #e0f2fe;
+}
+
+.switch input:focus-visible + .switch-slider {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Степери ізотопів та іонів */
+.stepper-box {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px;
+  border-radius: var(--radius-sm);
+  background: rgba(6, 10, 19, 0.55);
+  border: 1px solid rgba(148, 163, 184, 0.1);
+}
+
+.stepper-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.stepper-title {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.stepper-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.stepper-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  border: 1px solid var(--border-subtle);
+  background: rgba(30, 41, 59, 0.78);
+  color: var(--text-primary);
+  font-size: 16px;
+  font-weight: 600;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.stepper-btn:hover:not(:disabled) {
+  background: rgba(51, 65, 85, 0.95);
+  border-color: var(--border-strong);
+}
+
+.stepper-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.stepper-value {
+  flex: 1;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.stepper-note {
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+/* Легенда всередині панелі (видна на мобільному) */
+.sidebar-legend {
+  display: none;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+
+/* Нижня панель вкладок для мобільних */
+.mobile-nav {
+  display: none;
+}
+
+/* ─── АДАПТИВНІСТЬ ────────────────────────────────────────── */
+@media (max-width: 1120px) {
+  .legend-bar {
+    display: none;
+  }
+
+  .sidebar-legend {
+    display: flex;
+  }
+}
+
+@media (max-width: 960px) {
+  :root {
+    --sidebar-w: 100%;
+  }
+
+  .app-shell {
+    height: 100dvh;
+  }
+
+  .topbar {
+    padding: 0 12px;
+    height: 52px;
+  }
+
+  .brand-title {
+    font-size: 14.5px;
+  }
+
+  .brand-sub {
+    display: none;
+  }
+
+  .topbar-actions .btn-table-toggle {
+    display: none;
+  }
+
+  .workspace {
+    display: block;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .stage-column {
+    height: calc(100dvh - 52px - 56px);
+  }
+
+  .hud-overlay {
+    top: 10px;
+    left: 10px;
+  }
+
+  .hud-controls {
+    top: 10px;
+    right: 10px;
+  }
+
+  .hud-hint {
+    display: none;
+  }
+
+  .inspector-sidebar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    top: 52px;
+    bottom: 56px;
+    border-left: none;
+    transform: translateY(105%);
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 0.24s ease, opacity 0.2s ease;
+  }
+
+  .inspector-sidebar.is-mobile-open {
+    transform: translateY(0);
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .table-drawer {
+    position: fixed;
+    left: 0;
+    right: 0;
+    top: 52px;
+    bottom: 56px;
+    max-height: none;
+    z-index: 32;
+  }
+
+  .table-drawer.is-collapsed {
+    display: none;
+  }
+
+  .search-box {
+    width: 100%;
+  }
+
+  .search-count {
+    margin-left: 0;
+  }
+
+  .mobile-nav {
+    height: 56px;
+    flex-shrink: 0;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    background: rgba(8, 12, 22, 0.96);
+    border-top: 1px solid var(--border-subtle);
+    z-index: 45;
+  }
+
+  .mobile-tab {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 500;
+  }
+
+  .mobile-tab.is-active {
+    color: var(--accent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .table-drawer,
+  .pt-tile,
+  .inspector-sidebar,
+  .switch-slider,
+  .switch-slider::before {
+    transition: none !important;
+  }
+}
+
+  </style>
+</head>
+<body>
+<div class="app-shell">
+    <!-- Верхня лабораторна панель -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="12" cy="12" r="2.2" fill="#ff4d6d" stroke="none" />
+            <ellipse cx="12" cy="12" rx="9.5" ry="4" />
+            <ellipse cx="12" cy="12" rx="9.5" ry="4" transform="rotate(60 12 12)" />
+            <ellipse cx="12" cy="12" rx="9.5" ry="4" transform="rotate(120 12 12)" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1 class="brand-title">3D-моделі атомів</h1>
+          <span class="brand-sub">Інтерактивна лабораторія хімічних елементів</span>
+        </div>
+      </div>
+
+      <!-- Легенда кольорів (десктоп) -->
+      <div class="legend-bar" aria-label="Легенда кольорів частинок">
+        <span class="legend-item"><span class="legend-dot is-proton" aria-hidden="true"></span>Протони (p⁺)</span>
+        <span class="legend-item"><span class="legend-dot is-neutron" aria-hidden="true"></span>Нейтрони (n⁰)</span>
+        <span class="legend-item"><span class="legend-dot is-electron" aria-hidden="true"></span>Електрони (e⁻)</span>
+        <span class="legend-item"><span class="legend-dot is-valence" aria-hidden="true"></span>Валентні e⁻</span>
+      </div>
+
+      <div class="topbar-actions">
+        <button
+          id="btn-toggle-table"
+          type="button"
+          class="btn-ghost btn-table-toggle is-active"
+          aria-expanded="true"
+          aria-controls="table-drawer"
+        >
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="16" rx="2" />
+            <path d="M3 10h18M9 4v16M15 4v16" />
+          </svg>
+          <span>Сховати таблицю</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Основна робоча область -->
+    <main class="workspace">
+      <!-- Ліва колонка: 3D-сцена + періодична таблиця -->
+      <div class="stage-column">
+        <section class="viewport" aria-label="Інтерактивна 3D-сцена атома">
+          <div id="scene-container"></div>
+
+          <!-- Повідомлення-заглушка при відсутності WebGL -->
+          <div id="webgl-fallback" class="webgl-fallback" hidden>
+            <div class="fallback-card" role="alert">
+              <div class="fallback-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.6">
+                  <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" />
+                  <path d="M12 9v4M12 17h.01" stroke-linecap="round" />
+                </svg>
+              </div>
+              <h2>WebGL недоступний</h2>
+              <p>
+                Ваш браузер або пристрій не підтримує WebGL, тому 3D-модель атома не може бути відображена.
+                Ви все одно можете шукати елементи в періодичній таблиці та вивчати їхні характеристики.
+              </p>
+            </div>
+          </div>
+
+          <!-- Верхній лівий HUD -->
+          <div class="hud-overlay">
+            <div class="hud-badge">
+              <span id="hud-symbol" class="hud-symbol">¹²C</span>
+              <div class="hud-info">
+                <span id="hud-name" class="hud-name">Карбон</span>
+                <span id="hud-meta" class="hud-meta">Z = 6 · N = 6 · e⁻ = 6</span>
+              </div>
+            </div>
+            <span id="hud-perf-badge" class="hud-perf" hidden title="Для Z > 50 застосовано InstancedMesh та оптимізований сегментаж сфер">
+              Оптимізація: InstancedMesh
+            </span>
+          </div>
+
+          <!-- Верхні праві кнопки камери / навігації -->
+          <div class="hud-controls">
+            <button id="btn-prev-el" type="button" class="btn-icon" aria-label="Попередній елемент" title="Попередній елемент (←)">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="m15 18-6-6 6-6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+            <button id="btn-next-el" type="button" class="btn-icon" aria-label="Наступний елемент" title="Наступний елемент (→)">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="m9 18 6-6-6-6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+            <button id="btn-reset-camera" type="button" class="btn-ghost" title="Скинути камеру (R)">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M3 12a9 9 0 1 0 3-6.7L3 8" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="M3 3v5h5" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span>Скинути камеру</span>
+            </button>
+          </div>
+
+          <!-- Лаконічні підказки керування -->
+          <div class="hud-hint" aria-hidden="true">
+            <span>Миша: обертання · Колесо: зум · ПКМ: панорама</span>
+            <span><kbd>Space</kbd> пауза</span>
+            <span><kbd>R</kbd> камера</span>
+            <span><kbd>/</kbd> пошук</span>
+          </div>
+        </section>
+
+        <!-- Інтерактивна періодична таблиця (усі 118 елементів) -->
+        <section id="table-drawer" class="table-drawer" aria-label="Інтерактивна періодична таблиця елементів">
+          <div class="table-toolbar">
+            <div class="search-box">
+              <svg class="search-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" stroke-linecap="round" />
+              </svg>
+              <input
+                id="search-input"
+                type="search"
+                placeholder="Назва, символ або Z..."
+                autocomplete="off"
+                aria-label="Пошук елемента за назвою, символом або порядковим номером"
+              />
+              <button id="search-clear" type="button" class="search-clear" aria-label="Очистити пошук" hidden>
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M18 6 6 18M6 6l12 12" stroke-linecap="round" />
+                </svg>
+              </button>
+            </div>
+
+            <div id="quick-jump" class="quick-jump" aria-label="Швидкий вибір елементів">
+              <span class="quick-label">Швидко:</span>
+              <button type="button" class="quick-btn" data-jump-z="1">1 H</button>
+              <button type="button" class="quick-btn" data-jump-z="6">6 C</button>
+              <button type="button" class="quick-btn" data-jump-z="8">8 O</button>
+              <button type="button" class="quick-btn" data-jump-z="26">26 Fe</button>
+              <button type="button" class="quick-btn" data-jump-z="47">47 Ag</button>
+              <button type="button" class="quick-btn" data-jump-z="79">79 Au</button>
+              <button type="button" class="quick-btn" data-jump-z="92">92 U</button>
+              <button type="button" class="quick-btn" data-jump-z="118">118 Og</button>
+            </div>
+
+            <span id="search-count" class="search-count" aria-live="polite">118 елементів</span>
+
+            <button id="btn-close-table" type="button" class="btn-icon" aria-label="Згорнути таблицю" title="Згорнути таблицю (Esc)">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="m6 9 6 6 6-6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+          </div>
+
+          <div id="category-filters" class="category-filters" role="group" aria-label="Фільтр за типом елемента"></div>
+
+          <div class="table-scroll">
+            <div id="periodic-table" class="periodic-table" role="grid" aria-label="Періодична система хімічних елементів"></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Права бічна панель: картка даних + налаштування 3D-моделі -->
+      <aside id="inspector-sidebar" class="inspector-sidebar" aria-label="Дані елемента та налаштування моделі">
+        <!-- Картка вибраного елемента -->
+        <section class="panel-card">
+          <div class="element-header">
+            <div id="card-tile" class="element-tile-big">
+              <span id="card-z" class="tile-big-z">6</span>
+              <span id="card-isotope" class="tile-big-a">12</span>
+              <span id="card-symbol" class="tile-big-sym">C</span>
+              <span id="card-charge-sup" class="tile-big-charge"></span>
+            </div>
+            <div class="element-heading">
+              <h2 id="card-name">Карбон</h2>
+              <span id="card-category" class="category-badge">Неметал</span>
+            </div>
+          </div>
+
+          <div id="card-isotope-note" class="isotope-note" hidden></div>
+
+          <div class="particle-stats">
+            <div class="p-stat is-proton">
+              <span id="stat-protons" class="p-stat-val">6</span>
+              <span class="p-stat-lbl">Протони (Z)</span>
+            </div>
+            <div class="p-stat is-neutron">
+              <span id="stat-neutrons" class="p-stat-val">6</span>
+              <span class="p-stat-lbl">Нейтрони (N)</span>
+            </div>
+            <div class="p-stat is-electron">
+              <span id="stat-electrons" class="p-stat-val">6</span>
+              <span class="p-stat-lbl">Електрони (e⁻)</span>
+            </div>
+          </div>
+
+          <dl class="meta-grid">
+            <div class="meta-cell">
+              <dt>Масове число (A)</dt>
+              <dd id="meta-mass">12 (C-12)</dd>
+            </div>
+            <div class="meta-cell">
+              <dt>Заряд</dt>
+              <dd id="meta-charge">0 (нейтральний)</dd>
+            </div>
+            <div class="meta-cell">
+              <dt>Період</dt>
+              <dd id="meta-period">2 період</dd>
+            </div>
+            <div class="meta-cell">
+              <dt>Група</dt>
+              <dd id="meta-group">14 група</dd>
+            </div>
+            <div class="meta-cell" style="grid-column: span 2;">
+              <dt>Валентні електрони (зовнішня оболонка)</dt>
+              <dd id="meta-valence">4 (L)</dd>
+            </div>
+          </dl>
+
+          <div class="config-block">
+            <div class="config-label">Електронна конфігурація</div>
+            <div id="meta-config" class="config-value">1s² 2s² 2p²</div>
+            <div id="shell-breakdown" class="shell-breakdown" aria-label="Розподіл електронів по оболонках"></div>
+          </div>
+
+          <!-- Легенда кольорів для вузьких екранів -->
+          <div class="sidebar-legend" aria-label="Легенда кольорів частинок">
+            <span class="legend-item"><span class="legend-dot is-proton" aria-hidden="true"></span>Протони</span>
+            <span class="legend-item"><span class="legend-dot is-neutron" aria-hidden="true"></span>Нейтрони</span>
+            <span class="legend-item"><span class="legend-dot is-electron" aria-hidden="true"></span>Електрони</span>
+            <span class="legend-item"><span class="legend-dot is-valence" aria-hidden="true"></span>Валентні e⁻</span>
+          </div>
+        </section>
+
+        <!-- Налаштування 3D-моделі -->
+        <section class="panel-card">
+          <h3 class="panel-title">Налаштування моделі</h3>
+
+          <div class="control-row">
+            <span class="control-head">Режим відображення</span>
+            <div class="segmented" role="group" aria-label="Режим відображення електронних оболонок">
+              <button type="button" class="seg-btn is-active" data-mode="bohr" aria-pressed="true" title="Оболонки Бора">
+                Бора
+              </button>
+              <button type="button" class="seg-btn" data-mode="cloud" aria-pressed="false" title="Хмара / Спрощені орбіти">
+                Хмара
+              </button>
+              <button type="button" class="seg-btn" data-mode="bonds" aria-pressed="false" title="Хімічні зв’язки">
+                Зв’язки
+              </button>
+            </div>
+          </div>
+
+          <!-- Інформаційна картка про зв'язки (видна в режимі «Зв'язки») -->
+          <div id="bond-info" class="bond-info-card" hidden>
+            <div class="bond-info-head">
+              <span class="bond-info-title">Хімічні зв’язки</span>
+              <span id="bond-formula" class="bond-formula">CH₄</span>
+            </div>
+            <dl class="bond-info-grid">
+              <div>
+                <dt>Тип зв’язку</dt>
+                <dd id="bond-type">Ковалентний (sp³)</dd>
+              </div>
+              <div>
+                <dt>Геометрія</dt>
+                <dd id="bond-geometry">Тетраедрична</dd>
+              </div>
+              <div style="grid-column: span 2;">
+                <dt>Кут та кількість зв’язків</dt>
+                <dd id="bond-angle">109,5° · 4 зв.</dd>
+              </div>
+            </dl>
+            <div class="bond-legend">
+              <span><i class="bond-swatch is-covalent" aria-hidden="true"></i>Ковалентний / метал</span>
+              <span><i class="bond-swatch is-ionic" aria-hidden="true"></i>Йонний</span>
+            </div>
+          </div>
+
+          <div class="control-row">
+            <div class="control-head">
+              <label for="speed-slider">Швидкість анімації</label>
+              <span id="speed-value" class="mono-val">1.0×</span>
+            </div>
+            <div class="speed-controls">
+              <button id="btn-play-pause" type="button" class="btn-play" aria-pressed="false">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+                  <rect x="6" y="4" width="4.5" height="16" rx="1.2" />
+                  <rect x="13.5" y="4" width="4.5" height="16" rx="1.2" />
+                </svg>
+                <span>Пауза</span>
+              </button>
+              <input id="speed-slider" type="range" min="0" max="3" step="0.1" value="1" />
+            </div>
+          </div>
+
+          <div class="toggle-list">
+            <label class="switch-row">
+              <span>Підписи оболонок (K, L, M...)</span>
+              <span class="switch">
+                <input id="toggle-labels" type="checkbox" checked />
+                <span class="switch-slider"></span>
+              </span>
+            </label>
+
+            <label class="switch-row">
+              <span>Підсвітити валентні електрони</span>
+              <span class="switch">
+                <input id="toggle-valence" type="checkbox" checked />
+                <span class="switch-slider"></span>
+              </span>
+            </label>
+
+            <label class="switch-row">
+              <span>Розріз / прозорість ядра</span>
+              <span class="switch">
+                <input id="toggle-cutaway" type="checkbox" />
+                <span class="switch-slider"></span>
+              </span>
+            </label>
+          </div>
+        </section>
+
+        <!-- Ізотопи та іони -->
+        <section class="panel-card">
+          <h3 class="panel-title">Ізотопи та іони</h3>
+
+          <div class="stepper-box">
+            <div class="stepper-head">
+              <label for="neutron-slider" class="stepper-title">Нейтрони (ізотоп)</label>
+              <button id="btn-neutron-reset" type="button" class="btn-mini">Скинути</button>
+            </div>
+            <div class="stepper-row">
+              <button id="btn-neutron-dec" type="button" class="stepper-btn" aria-label="Зменшити кількість нейтронів">−</button>
+              <span id="neutron-readout" class="stepper-value">6</span>
+              <button id="btn-neutron-inc" type="button" class="stepper-btn" aria-label="Збільшити кількість нейтронів">+</button>
+            </div>
+            <input id="neutron-slider" type="range" min="2" max="12" step="1" value="6" />
+            <span class="stepper-note">За замовчуванням — найпоширеніший ізотоп.</span>
+          </div>
+
+          <div class="stepper-box">
+            <div class="stepper-head">
+              <span class="stepper-title">Заряд іона (Z − e⁻)</span>
+              <button id="btn-charge-reset" type="button" class="btn-mini">Нейтральний</button>
+            </div>
+            <div class="stepper-row">
+              <button id="btn-charge-dec" type="button" class="stepper-btn" aria-label="Додати електрон (зменшити заряд на 1)">−</button>
+              <span id="charge-readout" class="stepper-value">0</span>
+              <button id="btn-charge-inc" type="button" class="stepper-btn" aria-label="Видалити електрон (збільшити заряд на 1)">+</button>
+            </div>
+            <span class="stepper-note">«+» забирає електрон (катіон), «−» додає (аніон).</span>
+          </div>
+        </section>
+      </aside>
+    </main>
+
+    <!-- Нижня навігація для мобільних екранів -->
+    <nav class="mobile-nav" aria-label="Навігація на мобільному екрані">
+      <button type="button" class="mobile-tab is-active" data-panel-tab="scene" aria-pressed="true">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none" />
+          <ellipse cx="12" cy="12" rx="9" ry="4" />
+          <ellipse cx="12" cy="12" rx="9" ry="4" transform="rotate(60 12 12)" />
+        </svg>
+        <span>3D-сцена</span>
+      </button>
+      <button type="button" class="mobile-tab" data-panel-tab="table" aria-pressed="false">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="16" rx="2" />
+          <path d="M3 10h18M9 4v16M15 4v16" />
+        </svg>
+        <span>Таблиця</span>
+      </button>
+      <button type="button" class="mobile-tab" data-panel-tab="inspector" aria-pressed="false">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <path d="M12 3v18M3 8h18M3 16h18" stroke-linecap="round" />
+        </svg>
+        <span>Параметри</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Three.js r147 + OrbitControls через CDN (класичні скрипти — працюють навіть через file:// без CORS) -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ═══════════════════════════════════════════════════════
+       * 1. БАЗА ЕЛЕМЕНТІВ ТА РОЗРАХУНОК КОНФІГУРАЦІЙ (elements-data)
+       * ═══════════════════════════════════════════════════════ */
+/**
+ * База всіх 118 хімічних елементів (українська номенклатура IUPAC)
+ * та утиліти для розрахунку електронних оболонок, конфігурацій, ізотопів та іонів.
+ */
+
+const SHELL_NAMES = ['K', 'L', 'M', 'N', 'O', 'P', 'Q'];
+
+const CATEGORY_META = {
+  nonmetal: {
+    label: 'Неметал',
+    color: '#38bdf8',
+    bg: 'rgba(56, 189, 248, 0.14)',
+    border: 'rgba(56, 189, 248, 0.38)',
+  },
+  noble: {
+    label: 'Інертний газ',
+    color: '#a78bfa',
+    bg: 'rgba(167, 139, 250, 0.14)',
+    border: 'rgba(167, 139, 250, 0.38)',
+  },
+  alkali: {
+    label: 'Лужний метал',
+    color: '#fb7185',
+    bg: 'rgba(251, 113, 133, 0.14)',
+    border: 'rgba(251, 113, 133, 0.38)',
+  },
+  alkaline: {
+    label: 'Лужноземельний метал',
+    color: '#fb923c',
+    bg: 'rgba(251, 146, 60, 0.14)',
+    border: 'rgba(251, 146, 60, 0.38)',
+  },
+  metalloid: {
+    label: 'Напівметал',
+    color: '#2dd4bf',
+    bg: 'rgba(45, 212, 191, 0.14)',
+    border: 'rgba(45, 212, 191, 0.38)',
+  },
+  halogen: {
+    label: 'Галоген',
+    color: '#34d399',
+    bg: 'rgba(52, 211, 153, 0.14)',
+    border: 'rgba(52, 211, 153, 0.38)',
+  },
+  transition: {
+    label: 'Перехідний метал',
+    color: '#60a5fa',
+    bg: 'rgba(96, 165, 250, 0.14)',
+    border: 'rgba(96, 165, 250, 0.36)',
+  },
+  'post-transition': {
+    label: 'Постперехідний метал',
+    color: '#94a3b8',
+    bg: 'rgba(148, 163, 184, 0.14)',
+    border: 'rgba(148, 163, 184, 0.36)',
+  },
+  lanthanide: {
+    label: 'Лантаноїд',
+    color: '#e879f9',
+    bg: 'rgba(232, 121, 249, 0.13)',
+    border: 'rgba(232, 121, 249, 0.35)',
+  },
+  actinide: {
+    label: 'Актиноїд',
+    color: '#f472b6',
+    bg: 'rgba(244, 114, 182, 0.13)',
+    border: 'rgba(244, 114, 182, 0.35)',
+  },
+};
+
+/**
+ * Компактний запис: [Z, symbol, nameUk, neutrons, period, group, category, gridRow, gridCol]
+ * neutrons — кількість нейтронів у найпоширенішому або найдовгоживучішому ізотопі.
+ */
+const RAW_ELEMENTS = [
+  [1, 'H', 'Гідроген', 0, 1, 1, 'nonmetal', 1, 1],
+  [2, 'He', 'Гелій', 2, 1, 18, 'noble', 1, 18],
+
+  [3, 'Li', 'Літій', 4, 2, 1, 'alkali', 2, 1],
+  [4, 'Be', 'Берилій', 5, 2, 2, 'alkaline', 2, 2],
+  [5, 'B', 'Бор', 6, 2, 13, 'metalloid', 2, 13],
+  [6, 'C', 'Карбон', 6, 2, 14, 'nonmetal', 2, 14],
+  [7, 'N', 'Нітроген', 7, 2, 15, 'nonmetal', 2, 15],
+  [8, 'O', 'Оксиген', 8, 2, 16, 'nonmetal', 2, 16],
+  [9, 'F', 'Флуор', 10, 2, 17, 'halogen', 2, 17],
+  [10, 'Ne', 'Неон', 10, 2, 18, 'noble', 2, 18],
+
+  [11, 'Na', 'Натрій', 12, 3, 1, 'alkali', 3, 1],
+  [12, 'Mg', 'Магній', 12, 3, 2, 'alkaline', 3, 2],
+  [13, 'Al', 'Алюміній', 14, 3, 13, 'post-transition', 3, 13],
+  [14, 'Si', 'Силіцій', 14, 3, 14, 'metalloid', 3, 14],
+  [15, 'P', 'Фосфор', 16, 3, 15, 'nonmetal', 3, 15],
+  [16, 'S', 'Сульфур', 16, 3, 16, 'nonmetal', 3, 16],
+  [17, 'Cl', 'Хлор', 18, 3, 17, 'halogen', 3, 17],
+  [18, 'Ar', 'Аргон', 22, 3, 18, 'noble', 3, 18],
+
+  [19, 'K', 'Калій', 20, 4, 1, 'alkali', 4, 1],
+  [20, 'Ca', 'Кальцій', 20, 4, 2, 'alkaline', 4, 2],
+  [21, 'Sc', 'Скандій', 24, 4, 3, 'transition', 4, 3],
+  [22, 'Ti', 'Титан', 26, 4, 4, 'transition', 4, 4],
+  [23, 'V', 'Ванадій', 28, 4, 5, 'transition', 4, 5],
+  [24, 'Cr', 'Хром', 28, 4, 6, 'transition', 4, 6],
+  [25, 'Mn', 'Манган', 30, 4, 7, 'transition', 4, 7],
+  [26, 'Fe', 'Ферум', 30, 4, 8, 'transition', 4, 8],
+  [27, 'Co', 'Кобальт', 32, 4, 9, 'transition', 4, 9],
+  [28, 'Ni', 'Нікол', 30, 4, 10, 'transition', 4, 10],
+  [29, 'Cu', 'Купрум', 34, 4, 11, 'transition', 4, 11],
+  [30, 'Zn', 'Цинк', 34, 4, 12, 'transition', 4, 12],
+  [31, 'Ga', 'Галій', 38, 4, 13, 'post-transition', 4, 13],
+  [32, 'Ge', 'Германій', 42, 4, 14, 'metalloid', 4, 14],
+  [33, 'As', 'Арсен', 42, 4, 15, 'metalloid', 4, 15],
+  [34, 'Se', 'Селен', 46, 4, 16, 'nonmetal', 4, 16],
+  [35, 'Br', 'Бром', 44, 4, 17, 'halogen', 4, 17],
+  [36, 'Kr', 'Криптон', 48, 4, 18, 'noble', 4, 18],
+
+  [37, 'Rb', 'Рубідій', 48, 5, 1, 'alkali', 5, 1],
+  [38, 'Sr', 'Стронцій', 50, 5, 2, 'alkaline', 5, 2],
+  [39, 'Y', 'Ітрій', 50, 5, 3, 'transition', 5, 3],
+  [40, 'Zr', 'Цирконій', 50, 5, 4, 'transition', 5, 4],
+  [41, 'Nb', 'Ніобій', 52, 5, 5, 'transition', 5, 5],
+  [42, 'Mo', 'Молібден', 56, 5, 6, 'transition', 5, 6],
+  [43, 'Tc', 'Технецій', 55, 5, 7, 'transition', 5, 7],
+  [44, 'Ru', 'Рутеній', 58, 5, 8, 'transition', 5, 8],
+  [45, 'Rh', 'Родій', 58, 5, 9, 'transition', 5, 9],
+  [46, 'Pd', 'Паладій', 60, 5, 10, 'transition', 5, 10],
+  [47, 'Ag', 'Аргентум', 60, 5, 11, 'transition', 5, 11],
+  [48, 'Cd', 'Кадмій', 66, 5, 12, 'transition', 5, 12],
+  [49, 'In', 'Індій', 66, 5, 13, 'post-transition', 5, 13],
+  [50, 'Sn', 'Станум', 70, 5, 14, 'post-transition', 5, 14],
+  [51, 'Sb', 'Стибій', 70, 5, 15, 'metalloid', 5, 15],
+  [52, 'Te', 'Телур', 78, 5, 16, 'metalloid', 5, 16],
+  [53, 'I', 'Йод', 74, 5, 17, 'halogen', 5, 17],
+  [54, 'Xe', 'Ксенон', 78, 5, 18, 'noble', 5, 18],
+
+  [55, 'Cs', 'Цезій', 78, 6, 1, 'alkali', 6, 1],
+  [56, 'Ba', 'Барій', 82, 6, 2, 'alkaline', 6, 2],
+  [57, 'La', 'Лантан', 82, 6, 3, 'lanthanide', 9, 4],
+  [58, 'Ce', 'Церій', 82, 6, 3, 'lanthanide', 9, 5],
+  [59, 'Pr', 'Празеодим', 82, 6, 3, 'lanthanide', 9, 6],
+  [60, 'Nd', 'Неодим', 82, 6, 3, 'lanthanide', 9, 7],
+  [61, 'Pm', 'Прометій', 84, 6, 3, 'lanthanide', 9, 8],
+  [62, 'Sm', 'Самарій', 90, 6, 3, 'lanthanide', 9, 9],
+  [63, 'Eu', 'Європій', 90, 6, 3, 'lanthanide', 9, 10],
+  [64, 'Gd', 'Гадоліній', 94, 6, 3, 'lanthanide', 9, 11],
+  [65, 'Tb', 'Тербій', 94, 6, 3, 'lanthanide', 9, 12],
+  [66, 'Dy', 'Диспрозій', 98, 6, 3, 'lanthanide', 9, 13],
+  [67, 'Ho', 'Гольмій', 98, 6, 3, 'lanthanide', 9, 14],
+  [68, 'Er', 'Ербій', 98, 6, 3, 'lanthanide', 9, 15],
+  [69, 'Tm', 'Тулій', 100, 6, 3, 'lanthanide', 9, 16],
+  [70, 'Yb', 'Ітербій', 104, 6, 3, 'lanthanide', 9, 17],
+  [71, 'Lu', 'Лютецій', 104, 6, 3, 'lanthanide', 9, 18],
+  [72, 'Hf', 'Гафній', 108, 6, 4, 'transition', 6, 4],
+  [73, 'Ta', 'Тантал', 108, 6, 5, 'transition', 6, 5],
+  [74, 'W', 'Вольфрам', 110, 6, 6, 'transition', 6, 6],
+  [75, 'Re', 'Реній', 112, 6, 7, 'transition', 6, 7],
+  [76, 'Os', 'Осмій', 116, 6, 8, 'transition', 6, 8],
+  [77, 'Ir', 'Іридій', 116, 6, 9, 'transition', 6, 9],
+  [78, 'Pt', 'Платина', 117, 6, 10, 'transition', 6, 10],
+  [79, 'Au', 'Аурум', 118, 6, 11, 'transition', 6, 11],
+  [80, 'Hg', 'Меркурій', 122, 6, 12, 'transition', 6, 12],
+  [81, 'Tl', 'Талій', 124, 6, 13, 'post-transition', 6, 13],
+  [82, 'Pb', 'Плюмбум', 126, 6, 14, 'post-transition', 6, 14],
+  [83, 'Bi', 'Бісмут', 126, 6, 15, 'post-transition', 6, 15],
+  [84, 'Po', 'Полоній', 125, 6, 16, 'post-transition', 6, 16],
+  [85, 'At', 'Астат', 125, 6, 17, 'halogen', 6, 17],
+  [86, 'Rn', 'Радон', 136, 6, 18, 'noble', 6, 18],
+
+  [87, 'Fr', 'Францій', 136, 7, 1, 'alkali', 7, 1],
+  [88, 'Ra', 'Радій', 138, 7, 2, 'alkaline', 7, 2],
+  [89, 'Ac', 'Актиній', 138, 7, 3, 'actinide', 10, 4],
+  [90, 'Th', 'Торій', 142, 7, 3, 'actinide', 10, 5],
+  [91, 'Pa', 'Протактиній', 140, 7, 3, 'actinide', 10, 6],
+  [92, 'U', 'Уран', 146, 7, 3, 'actinide', 10, 7],
+  [93, 'Np', 'Нептуній', 144, 7, 3, 'actinide', 10, 8],
+  [94, 'Pu', 'Плутоній', 150, 7, 3, 'actinide', 10, 9],
+  [95, 'Am', 'Америцій', 148, 7, 3, 'actinide', 10, 10],
+  [96, 'Cm', 'Кюрій', 151, 7, 3, 'actinide', 10, 11],
+  [97, 'Bk', 'Берклій', 150, 7, 3, 'actinide', 10, 12],
+  [98, 'Cf', 'Каліфорній', 153, 7, 3, 'actinide', 10, 13],
+  [99, 'Es', 'Ейнштейній', 153, 7, 3, 'actinide', 10, 14],
+  [100, 'Fm', 'Фермій', 157, 7, 3, 'actinide', 10, 15],
+  [101, 'Md', 'Менделевій', 157, 7, 3, 'actinide', 10, 16],
+  [102, 'No', 'Нобелій', 157, 7, 3, 'actinide', 10, 17],
+  [103, 'Lr', 'Лоуренсій', 163, 7, 3, 'actinide', 10, 18],
+  [104, 'Rf', 'Резерфордій', 163, 7, 4, 'transition', 7, 4],
+  [105, 'Db', 'Дубній', 163, 7, 5, 'transition', 7, 5],
+  [106, 'Sg', 'Сіборгій', 163, 7, 6, 'transition', 7, 6],
+  [107, 'Bh', 'Борій', 163, 7, 7, 'transition', 7, 7],
+  [108, 'Hs', 'Гасій', 169, 7, 8, 'transition', 7, 8],
+  [109, 'Mt', 'Майтнерій', 169, 7, 9, 'transition', 7, 9],
+  [110, 'Ds', 'Дармштадтій', 171, 7, 10, 'transition', 7, 10],
+  [111, 'Rg', 'Рентгеній', 171, 7, 11, 'transition', 7, 11],
+  [112, 'Cn', 'Коперницій', 173, 7, 12, 'transition', 7, 12],
+  [113, 'Nh', 'Ніхоній', 173, 7, 13, 'post-transition', 7, 13],
+  [114, 'Fl', 'Флеровій', 175, 7, 14, 'post-transition', 7, 14],
+  [115, 'Mc', 'Московій', 175, 7, 15, 'post-transition', 7, 15],
+  [116, 'Lv', 'Ліверморій', 177, 7, 16, 'post-transition', 7, 16],
+  [117, 'Ts', 'Теннесин', 177, 7, 17, 'halogen', 7, 17],
+  [118, 'Og', 'Оганесон', 176, 7, 18, 'noble', 7, 18],
+];
+
+/**
+ * Додаткові побутові синоніми для зручного пошуку українською
+ */
+const SEARCH_ALIASES = {
+  1: ['водень', 'hydrogen'],
+  2: ['helium'],
+  6: ['вуглець', 'carbon'],
+  7: ['азот', 'nitrogen'],
+  8: ['кисень', 'oxygen'],
+  9: ['фтор', 'fluorine'],
+  11: ['sodium'],
+  14: ['кремній', 'silicon'],
+  16: ['сірка', 'sulfur'],
+  19: ['potassium'],
+  26: ['залізо', 'iron'],
+  28: ['нікель', 'nickel'],
+  29: ['мідь', 'copper'],
+  47: ['срібло', 'silver'],
+  50: ['олово', 'tin'],
+  51: ['сурма', 'antimony'],
+  79: ['золото', 'gold'],
+  80: ['ртуть', 'mercury'],
+  82: ['свинець', 'lead'],
+  83: ['вісмут', 'bismuth'],
+  92: ['uranium'],
+};
+
+const ELEMENTS = RAW_ELEMENTS.map(
+  ([z, symbol, name, neutrons, period, group, category, gridRow, gridCol]) => ({
+    z,
+    symbol,
+    name,
+    neutrons,
+    period,
+    group,
+    category,
+    gridRow,
+    gridCol,
+    aliases: SEARCH_ALIASES[z] || [],
+  })
+);
+
+const ELEMENT_BY_Z = new Map(ELEMENTS.map((el) => [el.z, el]));
+
+/**
+ * Порядок заповнення підрівнів за правилом Маделунга (Ауфбау).
+ */
+const AUFBAU_ORDER = [
+  [1, 's', 2],
+  [2, 's', 2],
+  [2, 'p', 6],
+  [3, 's', 2],
+  [3, 'p', 6],
+  [4, 's', 2],
+  [3, 'd', 10],
+  [4, 'p', 6],
+  [5, 's', 2],
+  [4, 'd', 10],
+  [5, 'p', 6],
+  [6, 's', 2],
+  [4, 'f', 14],
+  [5, 'd', 10],
+  [6, 'p', 6],
+  [7, 's', 2],
+  [5, 'f', 14],
+  [6, 'd', 10],
+  [7, 'p', 6],
+  [8, 's', 2],
+];
+
+/**
+ * Реальні винятки електронної конфігурації для нейтральних атомів (перенесення електронів).
+ */
+const SUBSHELL_EXCEPTIONS = {
+  24: { '4s': 1, '3d': 5 }, // Cr
+  29: { '4s': 1, '3d': 10 }, // Cu
+  41: { '5s': 1, '4d': 4 }, // Nb
+  42: { '5s': 1, '4d': 5 }, // Mo
+  44: { '5s': 1, '4d': 7 }, // Ru
+  45: { '5s': 1, '4d': 8 }, // Rh
+  46: { '5s': 0, '4d': 10 }, // Pd
+  47: { '5s': 1, '4d': 10 }, // Ag
+  57: { '4f': 0, '5d': 1 }, // La
+  58: { '4f': 1, '5d': 1 }, // Ce
+  64: { '4f': 7, '5d': 1 }, // Gd
+  78: { '6s': 1, '5d': 9 }, // Pt
+  79: { '6s': 1, '5d': 10 }, // Au
+  89: { '5f': 0, '6d': 1 }, // Ac
+  90: { '5f': 0, '6d': 2 }, // Th
+  91: { '5f': 2, '6d': 1 }, // Pa
+  92: { '5f': 3, '6d': 1 }, // U
+  93: { '5f': 4, '6d': 1 }, // Np
+  96: { '5f': 7, '6d': 1 }, // Cm
+  103: { '6d': 0, '7p': 1 }, // Lr
+};
+
+const SUPERSCRIPTS = {
+  '0': '⁰',
+  '1': '¹',
+  '2': '²',
+  '3': '³',
+  '4': '⁴',
+  '5': '⁵',
+  '6': '⁶',
+  '7': '⁷',
+  '8': '⁸',
+  '9': '⁹',
+  '+': '⁺',
+  '-': '⁻',
+  '−': '⁻',
+};
+
+function toSuperscript(value) {
+  return String(value)
+    .split('')
+    .map((ch) => SUPERSCRIPTS[ch] || ch)
+    .join('');
+}
+
+/**
+ * Повертає мапу підрівнів { '1s': 2, '2s': 2, ... } для заданої кількості електронів.
+ */
+function getSubshellMap(electronCount, applyExceptions = true) {
+  const count = Math.max(0, Math.min(120, Math.floor(electronCount)));
+  const map = new Map();
+  let remaining = count;
+
+  for (const [n, l, cap] of AUFBAU_ORDER) {
+    if (remaining <= 0) break;
+    const take = Math.min(cap, remaining);
+    map.set(`${n}${l}`, take);
+    remaining -= take;
+  }
+
+  if (applyExceptions && SUBSHELL_EXCEPTIONS[count]) {
+    const overrides = SUBSHELL_EXCEPTIONS[count];
+    for (const [key, val] of Object.entries(overrides)) {
+      if (val === 0) {
+        map.delete(key);
+      } else {
+        map.set(key, val);
+      }
+    }
+  }
+
+  return map;
+}
+
+/**
+ * Повертає масив кількості електронів на оболонках [K, L, M, ...].
+ */
+function getShellDistribution(electronCount, isNeutral = true) {
+  const map = getSubshellMap(electronCount, isNeutral);
+  const shells = [];
+
+  for (const [key, val] of map.entries()) {
+    if (val <= 0) continue;
+    const n = parseInt(key[0], 10);
+    while (shells.length < n) shells.push(0);
+    shells[n - 1] += val;
+  }
+
+  while (shells.length > 0 && shells[shells.length - 1] === 0) {
+    shells.pop();
+  }
+
+  return shells;
+}
+
+/**
+ * Повертає форматовану електронну конфігурацію, напр. "1s² 2s² 2p⁶ 3s¹".
+ */
+function getElectronConfiguration(electronCount, isNeutral = true) {
+  if (electronCount <= 0) return '— (0 e⁻)';
+
+  const map = getSubshellMap(electronCount, isNeutral);
+  const orbitalOrder = { s: 0, p: 1, d: 2, f: 3 };
+
+  const entries = Array.from(map.entries())
+    .filter(([, count]) => count > 0)
+    .sort(([a], [b]) => {
+      const na = parseInt(a[0], 10);
+      const nb = parseInt(b[0], 10);
+      if (na !== nb) return na - nb;
+      return orbitalOrder[a[1]] - orbitalOrder[b[1]];
+    });
+
+  return entries.map(([key, count]) => `${key}${toSuperscript(count)}`).join(' ');
+}
+
+/**
+ * Форматування заряду іона (напр. 0 -> "0", +2 -> "2+", -1 -> "1−").
+ */
+function formatCharge(charge) {
+  if (charge === 0) return '0 (нейтральний)';
+  if (charge > 0) return `${charge}+ (катіон)`;
+  return `${Math.abs(charge)}− (аніон)`;
+}
+
+function formatChargeBadge(charge) {
+  if (charge === 0) return '';
+  if (charge > 0) return charge === 1 ? '⁺' : `${toSuperscript(charge)}⁺`;
+  return Math.abs(charge) === 1 ? '⁻' : `${toSuperscript(Math.abs(charge))}⁻`;
+}
+
+/**
+ * Межі нейтронів для дослідження ізотопів.
+ */
+function getNeutronBounds(element) {
+  const min = Math.max(0, element.z === 1 ? 0 : Math.floor(element.neutrons - Math.max(4, element.z * 0.2)));
+  const max = Math.min(200, Math.ceil(element.neutrons + Math.max(6, element.z * 0.25)));
+  return { min, max };
+}
+
+/**
+ * Межі електричного заряду іона (Z - e⁻).
+ */
+function getChargeBounds(element) {
+  const minCharge = Math.max(-4, -(118 - element.z));
+  const maxCharge = Math.min(element.z, 8);
+  return { min: minCharge, max: maxCharge };
+}
+
+/**
+ * Нормалізований пошук за номером, символом, українською назвою або синонімами.
+ */
+function matchesSearch(element, rawQuery) {
+  const query = rawQuery.trim().toLowerCase();
+  if (!query) return true;
+
+  if (String(element.z) === query || String(element.z).startsWith(query)) return true;
+  if (element.symbol.toLowerCase().includes(query)) return true;
+  if (element.name.toLowerCase().includes(query)) return true;
+  return element.aliases.some((alias) => alias.toLowerCase().includes(query));
+}
+
+/**
+ * Повертає 3D-схему хімічних зв'язків для будь-якого зі 118 елементів.
+ * Кожен вектор напрямку нормалізується в сцені.
+ */
+function getBondingProfile(element) {
+  const { z, symbol, category } = element;
+
+  const TETRAHEDRAL = [
+    [1, 1, 1],
+    [1, -1, -1],
+    [-1, 1, -1],
+    [-1, -1, 1],
+  ];
+  const TRIGONAL_PLANAR = [
+    [1, 0, 0],
+    [-0.5, 0, 0.866],
+    [-0.5, 0, -0.866],
+  ];
+  const TRIGONAL_PYRAMID = [
+    [0.94, -0.34, 0],
+    [-0.47, -0.34, 0.814],
+    [-0.47, -0.34, -0.814],
+  ];
+  const OCTAHEDRAL = [
+    [1, 0, 0],
+    [-1, 0, 0],
+    [0, 1, 0],
+    [0, -1, 0],
+    [0, 0, 1],
+    [0, 0, -1],
+  ];
+  const CUBIC = [
+    [1, 1, 1],
+    [1, 1, -1],
+    [1, -1, 1],
+    [1, -1, -1],
+    [-1, 1, 1],
+    [-1, 1, -1],
+    [-1, -1, 1],
+    [-1, -1, -1],
+  ];
+
+  // Інертні гази — моноатомні (0 зв'язків за нормальних умов)
+  if (category === 'noble') {
+    return {
+      formula: `${symbol} (інертний атом)`,
+      bondType: 'Без зв’язку (інертний)',
+      geometry: 'Моноатомна',
+      angle: '—',
+      bondKind: 'none',
+      order: 0,
+      partnerSymbol: '',
+      partnerColor: 0x94a3b8,
+      directions: [],
+    };
+  }
+
+  // Гідроген — H₂ (одинарний ковалентний)
+  if (z === 1) {
+    return {
+      formula: 'H₂ (H—H)',
+      bondType: 'Ковалентний одинарний (σ)',
+      geometry: 'Лінійна',
+      angle: '180°',
+      bondKind: 'covalent',
+      order: 1,
+      partnerSymbol: 'H',
+      partnerColor: 0x38bdf8,
+      directions: [[1, 0, 0]],
+    };
+  }
+
+  // Оксиген — O₂ (подвійний ковалентний)
+  if (z === 8) {
+    return {
+      formula: 'O₂ (O=O)',
+      bondType: 'Ковалентний подвійний (σ+π)',
+      geometry: 'Лінійна',
+      angle: '180°',
+      bondKind: 'covalent',
+      order: 2,
+      partnerSymbol: 'O',
+      partnerColor: 0x38bdf8,
+      directions: [[1, 0, 0]],
+    };
+  }
+
+  // Нітроген — N₂ (потрійний ковалентний)
+  if (z === 7) {
+    return {
+      formula: 'N₂ (N≡N)',
+      bondType: 'Ковалентний потрійний (σ+2π)',
+      geometry: 'Лінійна',
+      angle: '180°',
+      bondKind: 'covalent',
+      order: 3,
+      partnerSymbol: 'N',
+      partnerColor: 0x60a5fa,
+      directions: [[1, 0, 0]],
+    };
+  }
+
+  // Бор — BF₃ (тригональна площинна)
+  if (z === 5) {
+    return {
+      formula: 'BF₃',
+      bondType: 'Ковалентний полярний',
+      geometry: 'Тригональна площинна',
+      angle: '120°',
+      bondKind: 'covalent',
+      order: 1,
+      partnerSymbol: 'F',
+      partnerColor: 0x34d399,
+      directions: TRIGONAL_PLANAR,
+    };
+  }
+
+  // Карбон, Силіцій, Германій — тетраедрична sp³
+  if (z === 6 || z === 14 || z === 32) {
+    return {
+      formula: `${symbol}H₄`,
+      bondType: 'Ковалентний (sp³)',
+      geometry: 'Тетраедрична',
+      angle: '109,5°',
+      bondKind: 'covalent',
+      order: 1,
+      partnerSymbol: 'H',
+      partnerColor: 0x7dd3fc,
+      directions: TETRAHEDRAL,
+    };
+  }
+
+  // Фосфор, Арсен, Стибій — тригональна піраміда
+  if (z === 15 || z === 33 || z === 51) {
+    return {
+      formula: `${symbol}H₃`,
+      bondType: 'Ковалентний (3 пари)',
+      geometry: 'Тригональна піраміда',
+      angle: z === 15 ? '93,5°' : '92°',
+      bondKind: 'covalent',
+      order: 1,
+      partnerSymbol: 'H',
+      partnerColor: 0x7dd3fc,
+      directions: TRIGONAL_PYRAMID,
+    };
+  }
+
+  // Сульфур, Селен, Телур — кутова V-подібна
+  if (z === 16 || z === 34 || z === 52) {
+    const halfRad = (z === 16 ? 46 : 45.5) * (Math.PI / 180);
+    return {
+      formula: `${symbol}H₂`,
+      bondType: 'Ковалентний (2 пари)',
+      geometry: 'Кутова (V-подібна)',
+      angle: z === 16 ? '92,1°' : '91°',
+      bondKind: 'covalent',
+      order: 1,
+      partnerSymbol: 'H',
+      partnerColor: 0x7dd3fc,
+      directions: [
+        [Math.sin(halfRad), -Math.cos(halfRad), 0],
+        [-Math.sin(halfRad), -Math.cos(halfRad), 0],
+      ],
+    };
+  }
+
+  // Галогени — двоатомна молекула X₂
+  if (category === 'halogen') {
+    return {
+      formula: `${symbol}₂ (${symbol}—${symbol})`,
+      bondType: 'Ковалентний одинарний (σ)',
+      geometry: 'Лінійна',
+      angle: '180°',
+      bondKind: 'covalent',
+      order: 1,
+      partnerSymbol: symbol,
+      partnerColor: 0x34d399,
+      directions: [[1, 0, 0]],
+    };
+  }
+
+  // Лужні метали — йонний зв'язок M⁺Cl⁻
+  if (category === 'alkali') {
+    return {
+      formula: `${symbol}⁺Cl⁻`,
+      bondType: 'Йонний (електростатичний)',
+      geometry: 'Йонна пара',
+      angle: '180°',
+      bondKind: 'ionic',
+      order: 1,
+      partnerSymbol: 'Cl⁻',
+      partnerColor: 0x34d399,
+      directions: [[1, 0, 0]],
+    };
+  }
+
+  // Лужноземельні метали — лінійна MCl₂
+  if (category === 'alkaline') {
+    return {
+      formula: `${symbol}Cl₂`,
+      bondType: 'Йонний / полярний',
+      geometry: 'Лінійна',
+      angle: '180°',
+      bondKind: 'ionic',
+      order: 1,
+      partnerSymbol: 'Cl⁻',
+      partnerColor: 0x34d399,
+      directions: [
+        [1, 0, 0],
+        [-1, 0, 0],
+      ],
+    };
+  }
+
+  // Лантаноїди й актиноїди — висока координація (8)
+  if (category === 'lanthanide' || category === 'actinide') {
+    return {
+      formula: `${symbol}L₈ (кластер)`,
+      bondType: 'Металічний / координаційний',
+      geometry: 'Кубічна (к.ч. 8)',
+      angle: '70,5° / 109,5°',
+      bondKind: 'metallic',
+      order: 1,
+      partnerSymbol: symbol,
+      partnerColor: category === 'lanthanide' ? 0xd946ef : 0xec4899,
+      directions: CUBIC,
+    };
+  }
+
+  // Напівметали (інші) — тетраедрична сітка
+  if (category === 'metalloid') {
+    return {
+      formula: `${symbol} (4 зв’язки)`,
+      bondType: 'Ковалентний (кристалічна сітка)',
+      geometry: 'Тетраедрична',
+      angle: '109,5°',
+      bondKind: 'covalent',
+      order: 1,
+      partnerSymbol: symbol,
+      partnerColor: 0x2dd4bf,
+      directions: TETRAHEDRAL,
+    };
+  }
+
+  // Перехідні та постперехідні метали — октаедрична координація (6)
+  return {
+    formula: `${symbol} (к.ч. 6)`,
+    bondType: 'Металічний / координаційний',
+    geometry: 'Октаедрична',
+    angle: '90°',
+    bondKind: 'metallic',
+    order: 1,
+    partnerSymbol: symbol,
+    partnerColor: category === 'transition' ? 0x60a5fa : 0x94a3b8,
+    directions: OCTAHEDRAL,
+  };
+}
+
+
+      /* ═══════════════════════════════════════════════════════
+       * 2. ГЕНЕРАТОР 3D-МОДЕЛІ АТОМА НА THREE.JS (atom-scene)
+       * ═══════════════════════════════════════════════════════ */
+function drawRoundedRect(ctx, x, y, w, h, r) {
+  const rad = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rad, y);
+  ctx.lineTo(x + w - rad, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+  ctx.lineTo(x + w, y + h - rad);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+  ctx.lineTo(x + rad, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+  ctx.lineTo(x, y + rad);
+  ctx.quadraticCurveTo(x, y, x + rad, y);
+  ctx.closePath();
+}
+/**
+ * 3D-генератор та рушій анімації атомів на Three.js.
+ * Оптимізовано для важких атомів (Z > 50) через InstancedMesh та адаптивний сегментаж.
+ */
+
+const PARTICLE_COLORS = {
+  proton: 0xe6294b,
+  protonEmissive: 0x7a0f2a,
+  neutron: 0x567090,
+  neutronEmissive: 0x101c2b,
+  electron: 0x0ec5e8,
+  electronEmissive: 0x056278,
+  valence: 0xf59e0b,
+  valenceEmissive: 0x92400e,
+  ringCore: 0x38bdf8,
+  ringValence: 0xfbbf24,
+};
+
+/**
+ * Перевірка доступності WebGL у браузері.
+ */
+function isWebGLAvailable() {
+  try {
+    const canvas = document.createElement('canvas');
+    return !!(
+      window.WebGLRenderingContext &&
+      (canvas.getContext('webgl2') || canvas.getContext('webgl'))
+    );
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Детермінований генератор псевдовипадкових чисел (Mulberry32)
+ * для стабільного, природного розташування нуклонів і хмари.
+ */
+function createRng(seed) {
+  let state = seed >>> 0;
+  return () => {
+    state += 0x6d2b79f5;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * Генерує м'яку радіальну текстуру свічення (для електронів, ядра та хмари ймовірності).
+ */
+function createGlowTexture(innerHex, midHex, size = 128) {
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  const half = size / 2;
+
+  const grad = ctx.createRadialGradient(half, half, 0, half, half, half);
+  grad.addColorStop(0, innerHex);
+  grad.addColorStop(0.28, midHex);
+  grad.addColorStop(0.65, 'rgba(0, 0, 0, 0.08)');
+  grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.needsUpdate = true;
+  return texture;
+}
+
+/**
+ * Генерує спрайт підпису оболонки (напр. "K · 2").
+ */
+function createShellLabelSprite(text, isValence) {
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  const fontSize = 34;
+  ctx.font = `700 ${fontSize}px "JetBrains Mono", "Inter", sans-serif`;
+  const metrics = ctx.measureText(text);
+  const padX = 24;
+  const padY = 14;
+  canvas.width = Math.ceil(metrics.width + padX * 2);
+  canvas.height = Math.ceil(fontSize + padY * 2);
+
+  // Напівпрозора капсула
+  const radius = canvas.height / 2;
+  ctx.fillStyle = isValence ? 'rgba(42, 29, 7, 0.88)' : 'rgba(9, 20, 34, 0.88)';
+  ctx.strokeStyle = isValence ? 'rgba(251, 191, 36, 0.78)' : 'rgba(56, 189, 248, 0.62)';
+  ctx.lineWidth = 3;
+
+  drawRoundedRect(ctx, 2, 2, canvas.width - 4, canvas.height - 4, radius);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.font = `700 ${fontSize}px "JetBrains Mono", "Inter", sans-serif`;
+  ctx.fillStyle = isValence ? '#fde68a' : '#e0f2fe';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, canvas.width / 2, canvas.height / 2 + 1);
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.encoding = THREE.sRGBEncoding;
+  texture.needsUpdate = true;
+
+  const material = new THREE.SpriteMaterial({
+    map: texture,
+    transparent: true,
+    depthTest: false,
+    depthWrite: false,
+  });
+
+  const sprite = new THREE.Sprite(material);
+  const aspect = canvas.width / canvas.height;
+  const worldH = 0.62;
+  sprite.scale.set(worldH * aspect, worldH, 1);
+  sprite.renderOrder = 20;
+  return { sprite, texture, material };
+}
+
+/**
+ * Генерує щільний 3D-кластер нуклонів (протони + нейтрони) з рівномірним чергуванням.
+ */
+function buildNucleonLayout(protons, neutrons, nucleonRadius, seed) {
+  const total = protons + neutrons;
+  const rng = createRng(seed * 7919 + total * 131);
+
+  if (total === 0) {
+    return { protonPositions: [], neutronPositions: [], clusterRadius: nucleonRadius };
+  }
+
+  // Масив типів нуклонів з рівномірним перемішуванням
+  const types = new Array(total);
+  for (let i = 0; i < protons; i++) types[i] = 1;
+  for (let i = protons; i < total; i++) types[i] = 0;
+  for (let i = total - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    const tmp = types[i];
+    types[i] = types[j];
+    types[j] = tmp;
+  }
+
+  const positions = [];
+  if (total === 1) {
+    positions.push(new THREE.Vector3(0, 0, 0));
+  } else if (total === 2) {
+    const d = nucleonRadius * 0.92;
+    positions.push(new THREE.Vector3(-d, 0, 0), new THREE.Vector3(d, 0, 0));
+  } else if (total === 3) {
+    const d = nucleonRadius * 1.06;
+    for (let i = 0; i < 3; i++) {
+      const a = (i * Math.PI * 2) / 3;
+      positions.push(new THREE.Vector3(Math.cos(a) * d, Math.sin(a) * d, 0));
+    }
+  } else if (total === 4) {
+    const d = nucleonRadius * 0.68;
+    positions.push(
+      new THREE.Vector3(d, d, d),
+      new THREE.Vector3(d, -d, -d),
+      new THREE.Vector3(-d, d, -d),
+      new THREE.Vector3(-d, -d, d)
+    );
+  } else {
+    // Об'ємна спіраль Фібоначчі + легка релаксація для щільного сферичного пакування
+    const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+    const spacing = nucleonRadius * 1.62;
+    for (let i = 0; i < total; i++) {
+      const frac = (i + 0.5) / total;
+      const r = spacing * Math.cbrt(i + 0.6) * 0.78;
+      const y = 1 - 2 * frac;
+      const ringR = Math.sqrt(Math.max(0, 1 - y * y));
+      const theta = goldenAngle * i + rng() * 0.12;
+      positions.push(
+        new THREE.Vector3(
+          Math.cos(theta) * ringR * r,
+          y * r,
+          Math.sin(theta) * ringR * r
+        )
+      );
+    }
+
+    // Короткий цикл відштовхування для уникнення сильних перекриттів (макс. 2 ітерації для великих ядер)
+    const iterations = total > 120 ? 1 : 2;
+    const minDist = nucleonRadius * 1.68;
+    const minDistSq = minDist * minDist;
+    const temp = new THREE.Vector3();
+
+    for (let iter = 0; iter < iterations; iter++) {
+      for (let i = 0; i < total; i++) {
+        for (let j = i + 1; j < total; j++) {
+          temp.subVectors(positions[j], positions[i]);
+          const distSq = temp.lengthSq();
+          if (distSq > 0.0001 && distSq < minDistSq) {
+            const dist = Math.sqrt(distSq);
+            const push = (minDist - dist) * 0.28;
+            temp.multiplyScalar(push / dist);
+            positions[i].sub(temp);
+            positions[j].add(temp);
+          }
+        }
+      }
+      // Центрування та легке стиснення до центру
+      for (let i = 0; i < total; i++) {
+        positions[i].multiplyScalar(0.96);
+      }
+    }
+  }
+
+  let maxR = nucleonRadius;
+  const protonPositions = [];
+  const neutronPositions = [];
+
+  for (let i = 0; i < total; i++) {
+    const pos = positions[i];
+    const d = pos.length() + nucleonRadius;
+    if (d > maxR) maxR = d;
+    if (types[i] === 1) {
+      protonPositions.push(pos);
+    } else {
+      neutronPositions.push(pos);
+    }
+  }
+
+  return { protonPositions, neutronPositions, clusterRadius: maxR };
+}
+
+class AtomScene {
+  constructor(container, options = {}) {
+    this.container = container;
+    this.onContextLost = options.onContextLost || (() => {});
+
+    this.scene = new THREE.Scene();
+    this.scene.fog = new THREE.FogExp2(0x060911, 0.011);
+
+    const width = container.clientWidth || 800;
+    const height = container.clientHeight || 600;
+
+    this.camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 260);
+    this.camera.position.set(0, 8.5, 16);
+
+    this.renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      alpha: true,
+      powerPreference: 'high-performance',
+    });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.setSize(width, height);
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 0.92;
+    this.renderer.outputEncoding = THREE.sRGBEncoding;
+    container.appendChild(this.renderer.domElement);
+
+    this.controls = new THREE.OrbitControls(this.camera, this.renderer.domElement);
+    this.controls.enableDamping = true;
+    this.controls.dampingFactor = 0.06;
+    this.controls.enablePan = true;
+    this.controls.minDistance = 2.6;
+    this.controls.maxDistance = 85;
+    this.controls.target.set(0, 0, 0);
+
+    // Скидаємо плавний переліт камери, якщо користувач почав керувати вручну
+    this.controls.addEventListener('start', () => {
+      this._cameraGoal = null;
+    });
+
+    // Стан анімації та налаштувань
+    this.settings = {
+      mode: 'bohr', // 'bohr' | 'cloud'
+      speed: 1.0,
+      paused: false,
+      showLabels: true,
+      highlightValence: true,
+      nucleusCutaway: false,
+    };
+
+    this.simTime = 0;
+    this.lastFrameTime = performance.now();
+    this.rafId = null;
+    this._cameraGoal = null;
+    this._defaultCamOffset = new THREE.Vector3(0, 8.5, 16);
+    this._disposed = false;
+
+    // Контейнер моделі атома та кеш ресурсів
+    this.atomGroup = new THREE.Group();
+    this.scene.add(this.atomGroup);
+    this._atomResources = [];
+    this._atomState = null;
+
+    // Тимчасові об'єкти для InstancedMesh без алокацій у кожному кадрі
+    this._dummy = new THREE.Object3D();
+    this._tmpVec = new THREE.Vector3();
+
+    // Постійні текстури свічення
+    this.textures = {
+      cyanGlow: createGlowTexture('rgba(224,252,255,0.95)', 'rgba(34,211,238,0.45)'),
+      amberGlow: createGlowTexture('rgba(255,247,205,0.98)', 'rgba(251,191,36,0.52)'),
+      coreGlow: createGlowTexture('rgba(255,130,155,0.52)', 'rgba(255,77,109,0.16)'),
+      cloudDot: createGlowTexture('rgba(255,255,255,0.92)', 'rgba(255,255,255,0.34)', 64),
+    };
+
+    this._setupLighting();
+    this._setupAmbience();
+
+    // Відстеження зміни розміру контейнера
+    this._resizeObserver = new ResizeObserver(() => this.handleResize());
+    this._resizeObserver.observe(container);
+
+    // Обробка втрати WebGL-контексту
+    this._onLost = (e) => {
+      e.preventDefault();
+      this.onContextLost();
+    };
+    this.renderer.domElement.addEventListener('webglcontextlost', this._onLost);
+
+    this._animate();
+  }
+
+  _setupLighting() {
+    const hemi = new THREE.HemisphereLight(0xc8dcf5, 0x0d1526, 0.58);
+    this.scene.add(hemi);
+
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.05);
+    keyLight.position.set(12, 18, 14);
+    this.scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.55);
+    rimLight.position.set(-14, 6, -12);
+    this.scene.add(rimLight);
+
+    const fillLight = new THREE.DirectionalLight(0xf43f5e, 0.25);
+    fillLight.position.set(8, -10, -8);
+    this.scene.add(fillLight);
+
+    this.coreLight = new THREE.PointLight(0xff4d6d, 0.95, 16, 1.8);
+    this.scene.add(this.coreLight);
+  }
+
+  _setupAmbience() {
+    // Тонке коло-сітка лабораторії далеко внизу для орієнтації в просторі
+    const gridHelper = new THREE.PolarGridHelper(28, 12, 6, 64, 0x16243d, 0x0f1a2d);
+    gridHelper.position.y = -8.5;
+    gridHelper.material.transparent = true;
+    gridHelper.material.opacity = 0.28;
+    this.ambienceGrid = gridHelper;
+    this.scene.add(gridHelper);
+
+    // Ненав'язливі далекі мікрочастинки для відчуття глибини
+    const count = 220;
+    const positions = new Float32Array(count * 3);
+    const rng = createRng(42069);
+    for (let i = 0; i < count; i++) {
+      const r = 22 + rng() * 58;
+      const theta = rng() * Math.PI * 2;
+      const phi = Math.acos(2 * rng() - 1);
+      positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+      positions[i * 3 + 1] = r * Math.cos(phi);
+      positions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+    }
+
+    const starGeo = new THREE.BufferGeometry();
+    starGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    const starMat = new THREE.PointsMaterial({
+      color: 0x64748b,
+      size: 0.22,
+      map: this.textures.cloudDot,
+      transparent: true,
+      opacity: 0.42,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const stars = new THREE.Points(starGeo, starMat);
+    this.scene.add(stars);
+    this._ambienceStars = stars;
+  }
+
+  _track(resource) {
+    this._atomResources.push(resource);
+    return resource;
+  }
+
+  _clearAtom() {
+    while (this.atomGroup.children.length > 0) {
+      this.atomGroup.remove(this.atomGroup.children[0]);
+    }
+    for (const res of this._atomResources) {
+      if (res && typeof res.dispose === 'function') {
+        res.dispose();
+      }
+    }
+    this._atomResources = [];
+    this._atomState = null;
+  }
+
+  /**
+   * Побудова/оновлення 3D-моделі атома.
+   * @param {object} config - { z, protons, neutrons, shells, symbol, resetCamera }
+   */
+  setAtom(config) {
+    const {
+      z,
+      protons,
+      neutrons,
+      shells,
+      symbol,
+      bondProfile = null,
+      autoFrame = false,
+    } = config;
+
+    this._lastConfig = { z, protons, neutrons, shells, symbol, bondProfile };
+    this._clearAtom();
+
+    const totalNucleons = protons + neutrons;
+    const isHeavy = z > 50 || totalNucleons > 120;
+    const isMedium = !isHeavy && (z > 20 || totalNucleons > 45);
+
+    // Адаптивний сегментаж сфер для стабільного FPS
+    const nucSegments = isHeavy ? 10 : isMedium ? 14 : 20;
+    const nucRings = isHeavy ? 8 : isMedium ? 10 : 14;
+    const elecSegments = isHeavy ? 10 : 16;
+    const elecRings = isHeavy ? 8 : 12;
+
+    // Розмір одного нуклона зменшується для важких ядер, щоб ядро лишалося пропорційним
+    const nucleonRadius = totalNucleons <= 4 ? 0.34 : Math.max(0.16, 0.34 / Math.pow(totalNucleons / 4, 0.14));
+
+    const { protonPositions, neutronPositions, clusterRadius } = buildNucleonLayout(
+      protons,
+      neutrons,
+      nucleonRadius,
+      z * 17 + neutrons
+    );
+
+    // ─── ЯДРО ─────────────────────────────────────────────
+    const nucleusGroup = new THREE.Group();
+    this.atomGroup.add(nucleusGroup);
+
+    const nucleonGeo = this._track(new THREE.SphereGeometry(nucleonRadius, nucSegments, nucRings));
+    const cutaway = this.settings.nucleusCutaway;
+
+    const protonMat = this._track(
+      new THREE.MeshStandardMaterial({
+        color: PARTICLE_COLORS.proton,
+        emissive: PARTICLE_COLORS.protonEmissive,
+        emissiveIntensity: cutaway ? 0.5 : 0.34,
+        roughness: 0.36,
+        metalness: 0.14,
+        transparent: cutaway,
+        opacity: cutaway ? 0.74 : 1.0,
+      })
+    );
+
+    const neutronMat = this._track(
+      new THREE.MeshStandardMaterial({
+        color: PARTICLE_COLORS.neutron,
+        emissive: PARTICLE_COLORS.neutronEmissive,
+        emissiveIntensity: cutaway ? 0.28 : 0.14,
+        roughness: 0.44,
+        metalness: 0.24,
+        transparent: cutaway,
+        opacity: cutaway ? 0.64 : 1.0,
+      })
+    );
+
+    const rng = createRng(z * 101 + neutrons * 37);
+    const makeNucleonMeta = (positions) =>
+      positions.map((pos) => ({
+        base: pos,
+        phase: rng() * Math.PI * 2,
+        freq: 2.2 + rng() * 2.8,
+        hiddenByCutaway:
+          cutaway && totalNucleons >= 6 && pos.x > 0.04 && pos.y > 0.04 && pos.z > 0.04,
+      }));
+
+    const protonMeta = makeNucleonMeta(protonPositions);
+    const neutronMeta = makeNucleonMeta(neutronPositions);
+
+    let protonMesh = null;
+    if (protons > 0) {
+      protonMesh = new THREE.InstancedMesh(nucleonGeo, protonMat, protons);
+      protonMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      nucleusGroup.add(protonMesh);
+    }
+
+    let neutronMesh = null;
+    if (neutrons > 0) {
+      neutronMesh = new THREE.InstancedMesh(nucleonGeo, neutronMat, neutrons);
+      neutronMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      nucleusGroup.add(neutronMesh);
+    }
+
+    // М'яке внутрішнє сяйво ядра
+    const coreGlowMat = this._track(
+      new THREE.SpriteMaterial({
+        map: this.textures.coreGlow,
+        transparent: true,
+        opacity: cutaway ? 0.78 : 0.45,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      })
+    );
+    const coreGlow = new THREE.Sprite(coreGlowMat);
+    const glowScale = Math.max(2.0, clusterRadius * (cutaway ? 3.8 : 3.2));
+    coreGlow.scale.set(glowScale, glowScale, 1);
+    nucleusGroup.add(coreGlow);
+
+    // Делікатна сфера-межа розрізу, коли увімкнено «Розріз/прозорість ядра»
+    if (cutaway && totalNucleons >= 4) {
+      const shellGeo = this._track(new THREE.SphereGeometry(clusterRadius * 1.03, 24, 18));
+      const shellMat = this._track(
+        new THREE.MeshBasicMaterial({
+          color: 0xff6b8a,
+          wireframe: true,
+          transparent: true,
+          opacity: 0.14,
+          depthWrite: false,
+        })
+      );
+      nucleusGroup.add(new THREE.Mesh(shellGeo, shellMat));
+    }
+
+    this.coreLight.intensity = cutaway ? 2.6 : 1.7;
+
+    // ─── ЕЛЕКТРОННІ ОБОЛОНКИ ТА ОРБІТИ ────────────────────
+    const shellCount = shells.length;
+    const baseRadius = Math.max(2.15, clusterRadius + 1.35);
+    const shellGap = shellCount <= 3 ? 1.48 : shellCount <= 5 ? 1.32 : 1.22;
+    const valenceIndex = shellCount - 1;
+    const mode = this.settings.mode;
+    const highlightValence = this.settings.highlightValence;
+    const showLabels = this.settings.showLabels;
+
+    const ringRadii = [];
+    const labelSprites = [];
+    const orbitalEntries = [];
+    const electronData = []; // { isValence, radius, speed, angleOffset, quat, basePos }
+    const cloudPointsGroups = [];
+    const bondElectronEntries = []; // анімовані спільні електронні пари на зв'язках
+    let bondGroup = null;
+
+    let maxOuterRadius = shellCount > 0 ? baseRadius + (shellCount - 1) * shellGap : clusterRadius + 1.5;
+
+    if (mode === 'bonds' && bondProfile) {
+      // ─── РЕЖИМ «ЗВ'ЯЗКИ»: 3D-МОЛЕКУЛЯРНА / КООРДИНАЦІЙНА МОДЕЛЬ ────
+      bondGroup = new THREE.Group();
+      this.atomGroup.add(bondGroup);
+      const bondInner = new THREE.Group();
+      bondGroup.add(bondInner);
+
+      // Напівпрозора оболонка центрального атома навколо ядра
+      const coreEnvR = Math.max(1.55, clusterRadius + 0.82);
+      const envGeo = this._track(new THREE.SphereGeometry(coreEnvR, isHeavy ? 20 : 28, isHeavy ? 16 : 22));
+      const envMat = this._track(
+        new THREE.MeshStandardMaterial({
+          color: bondProfile.bondKind === 'ionic' ? 0xf59e0b : 0x38bdf8,
+          emissive: bondProfile.bondKind === 'ionic' ? 0x78350f : 0x0c4a6e,
+          emissiveIntensity: 0.25,
+          transparent: true,
+          opacity: cutaway ? 0.08 : 0.14,
+          roughness: 0.25,
+          metalness: 0.1,
+          depthWrite: false,
+        })
+      );
+      bondInner.add(new THREE.Mesh(envGeo, envMat));
+
+      // Тонке валентне кільце навколо центрального атома
+      const vRingGeo = this._track(new THREE.TorusGeometry(coreEnvR, 0.02, 8, 64));
+      const vRingMat = this._track(
+        new THREE.MeshBasicMaterial({
+          color: highlightValence ? PARTICLE_COLORS.ringValence : PARTICLE_COLORS.ringCore,
+          transparent: true,
+          opacity: 0.38,
+          depthWrite: false,
+        })
+      );
+      const vRing = new THREE.Mesh(vRingGeo, vRingMat);
+      vRing.rotation.x = Math.PI / 2;
+      bondInner.add(vRing);
+
+      // Підпис центрального атома
+      const centerLabelObj = createShellLabelSprite(
+        bondProfile.bondKind === 'none' ? `${symbol} · 0 зв’язків` : symbol,
+        highlightValence
+      );
+      this._track(centerLabelObj.texture);
+      this._track(centerLabelObj.material);
+      centerLabelObj.sprite.position.set(0, coreEnvR + 0.62, 0);
+      centerLabelObj.sprite.visible = showLabels;
+      bondInner.add(centerLabelObj.sprite);
+      labelSprites.push(centerLabelObj.sprite);
+
+      const dirs = bondProfile.directions || [];
+      if (dirs.length === 0) {
+        // Інертний газ: замкнена оболонкова хмара + валентні електрони по орбіті
+        const nobleR = coreEnvR + 1.15;
+        const nobleRingGeo = this._track(new THREE.TorusGeometry(nobleR, 0.028, 10, 72));
+        const nobleRingMat = this._track(
+          new THREE.MeshBasicMaterial({
+            color: 0xa78bfa,
+            transparent: true,
+            opacity: 0.42,
+            depthWrite: false,
+          })
+        );
+        const nobleRing = new THREE.Mesh(nobleRingGeo, nobleRingMat);
+        nobleRing.rotation.x = Math.PI / 2;
+        bondInner.add(nobleRing);
+
+        const valenceCount = shellCount > 0 ? shells[shellCount - 1] : 0;
+        const flatQuat = new THREE.Quaternion();
+        for (let eIdx = 0; eIdx < valenceCount; eIdx++) {
+          electronData.push({
+            isValence: highlightValence,
+            radiusX: nobleR,
+            radiusZ: nobleR,
+            speed: 0.9,
+            angle: (eIdx / Math.max(1, valenceCount)) * Math.PI * 2,
+            quat: flatQuat,
+          });
+        }
+        maxOuterRadius = nobleR + 1.2;
+      } else {
+        const isDiatomic = dirs.length === 1;
+        const bondLength = isDiatomic
+          ? Math.max(4.9, coreEnvR * 3.1)
+          : dirs.length >= 6
+            ? Math.max(5.0, coreEnvR * 2.95)
+            : Math.max(4.7, coreEnvR * 2.9);
+
+        const partnerRadius =
+          bondProfile.partnerSymbol === 'H'
+            ? 0.56
+            : bondProfile.bondKind === 'metallic'
+              ? 0.72
+              : isDiatomic
+                ? Math.max(0.88, coreEnvR * 0.72)
+                : 0.74;
+
+        const partnerGeo = this._track(new THREE.SphereGeometry(partnerRadius, isHeavy ? 16 : 24, isHeavy ? 12 : 18));
+        const partnerMat = this._track(
+          new THREE.MeshStandardMaterial({
+            color: bondProfile.partnerColor,
+            emissive: bondProfile.partnerColor,
+            emissiveIntensity: 0.22,
+            roughness: 0.28,
+            metalness: 0.24,
+          })
+        );
+
+        const bondColor =
+          bondProfile.bondKind === 'ionic'
+            ? 0xf59e0b
+            : bondProfile.bondKind === 'metallic'
+              ? 0x60a5fa
+              : 0x38bdf8;
+        const bondMat = this._track(
+          new THREE.MeshStandardMaterial({
+            color: bondColor,
+            emissive: bondColor,
+            emissiveIntensity: 0.45,
+            transparent: true,
+            opacity: bondProfile.bondKind === 'metallic' ? 0.56 : 0.78,
+            roughness: 0.22,
+            metalness: 0.35,
+          })
+        );
+
+        const order = bondProfile.order || 1;
+        const upAxis = new THREE.Vector3(0, 1, 0);
+        const sharedElecGeo = this._track(new THREE.SphereGeometry(0.155, 12, 10));
+        const sharedColor = highlightValence ? PARTICLE_COLORS.valence : PARTICLE_COLORS.electron;
+        const sharedEmissive = highlightValence
+          ? PARTICLE_COLORS.valenceEmissive
+          : PARTICLE_COLORS.electronEmissive;
+        const sharedElecMat = this._track(
+          new THREE.MeshStandardMaterial({
+            color: sharedColor,
+            emissive: sharedEmissive,
+            emissiveIntensity: 1.0,
+            roughness: 0.2,
+            metalness: 0.12,
+          })
+        );
+        const sharedGlowMat = this._track(
+          new THREE.SpriteMaterial({
+            map: highlightValence ? this.textures.amberGlow : this.textures.cyanGlow,
+            transparent: true,
+            opacity: 0.7,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending,
+          })
+        );
+
+        // Для двоатомних молекул обертаємо навколо точного геометричного центра зв'язку
+        if (isDiatomic) {
+          bondInner.position.x = -bondLength * 0.5;
+        }
+
+        dirs.forEach((rawDir, dIdx) => {
+          const dir = new THREE.Vector3(rawDir[0], rawDir[1], rawDir[2]).normalize();
+          const partnerPos = dir.clone().multiplyScalar(bondLength);
+
+          // Атом-партнер
+          const partnerMesh = new THREE.Mesh(partnerGeo, partnerMat);
+          partnerMesh.position.copy(partnerPos);
+          bondInner.add(partnerMesh);
+
+          // Делікатне кільце навколо партнера
+          const pHaloGeo = this._track(new THREE.TorusGeometry(partnerRadius * 1.18, 0.018, 8, 40));
+          const pHaloMat = this._track(
+            new THREE.MeshBasicMaterial({
+              color: bondProfile.partnerColor,
+              transparent: true,
+              opacity: 0.3,
+              depthWrite: false,
+            })
+          );
+          const pHalo = new THREE.Mesh(pHaloGeo, pHaloMat);
+          pHalo.position.copy(partnerPos);
+          pHalo.rotation.x = Math.PI / 2;
+          bondInner.add(pHalo);
+
+          // Підпис атома-партнера
+          const pLabel = createShellLabelSprite(bondProfile.partnerSymbol, false);
+          this._track(pLabel.texture);
+          this._track(pLabel.material);
+          pLabel.sprite.position.copy(partnerPos).add(new THREE.Vector3(0, partnerRadius + 0.52, 0));
+          pLabel.sprite.visible = showLabels;
+          bondInner.add(pLabel.sprite);
+          labelSprites.push(pLabel.sprite);
+
+          // Побудова циліндрів зв'язку між поверхнею центральної оболонки та партнера
+          const startDist = coreEnvR * 0.72;
+          const endDist = bondLength - partnerRadius * 0.85;
+          const segLen = Math.max(0.5, endDist - startDist);
+          const midDist = (startDist + endDist) * 0.5;
+          const bondQuat = new THREE.Quaternion().setFromUnitVectors(upAxis, dir);
+
+          // Два перпендикулярні вектори для кратності зв'язку (подвійний / потрійний) та орбіти електронів
+          const refVec = Math.abs(dir.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
+          const perp1 = new THREE.Vector3().crossVectors(dir, refVec).normalize();
+          const perp2 = new THREE.Vector3().crossVectors(dir, perp1).normalize();
+
+          if (bondProfile.bondKind === 'ionic') {
+            // Пунктирний електростатичний зв'язок для йонної пари
+            const dashCount = 6;
+            const dashLen = segLen / (dashCount * 1.9);
+            const dashGeo = this._track(new THREE.CylinderGeometry(0.065, 0.065, dashLen, 10));
+            for (let k = 0; k < dashCount; k++) {
+              const frac = (k + 0.5) / dashCount;
+              const distAlong = startDist + segLen * frac;
+              const dash = new THREE.Mesh(dashGeo, bondMat);
+              dash.position.copy(dir).multiplyScalar(distAlong);
+              dash.quaternion.copy(bondQuat);
+              bondInner.add(dash);
+            }
+          } else {
+            // Одинарний / подвійний / потрійний ковалентний або металічний зв'язок
+            const radiusCyl = order === 1 ? 0.085 : 0.064;
+            const cylGeo = this._track(new THREE.CylinderGeometry(radiusCyl, radiusCyl, segLen, 14));
+            const offsets = [];
+            if (order === 1) {
+              offsets.push(new THREE.Vector3(0, 0, 0));
+            } else if (order === 2) {
+              offsets.push(perp1.clone().multiplyScalar(0.22), perp1.clone().multiplyScalar(-0.22));
+            } else {
+              for (let k = 0; k < 3; k++) {
+                const a = (k * Math.PI * 2) / 3;
+                offsets.push(
+                  perp1.clone().multiplyScalar(Math.cos(a) * 0.25)
+                    .add(perp2.clone().multiplyScalar(Math.sin(a) * 0.25))
+                );
+              }
+            }
+
+            for (const off of offsets) {
+              const cyl = new THREE.Mesh(cylGeo, bondMat);
+              cyl.position.copy(dir).multiplyScalar(midDist).add(off);
+              cyl.quaternion.copy(bondQuat);
+              bondInner.add(cyl);
+            }
+          }
+
+          // Спільні валентні електрони, що кружляють навколо осі зв'язку
+          const pairCount = bondProfile.bondKind === 'metallic' ? 1 : order * 2;
+          // Для йонного зв'язку електрони зміщені до електронегативного партнера (Cl⁻)
+          const elecCenterDist =
+            bondProfile.bondKind === 'ionic' ? startDist + segLen * 0.78 : midDist;
+          const elecOrbitR = order === 1 ? 0.34 : 0.52;
+          const elecCenter = dir.clone().multiplyScalar(elecCenterDist);
+
+          for (let p = 0; p < pairCount; p++) {
+            const mesh = new THREE.Mesh(sharedElecGeo, sharedElecMat);
+            const sp = new THREE.Sprite(sharedGlowMat);
+            sp.scale.set(0.88, 0.88, 1);
+            bondInner.add(mesh);
+            bondInner.add(sp);
+            bondElectronEntries.push({
+              mesh,
+              sprite: sp,
+              center: elecCenter,
+              perp1,
+              perp2,
+              orbitR: elecOrbitR,
+              speed: 1.9 + (dIdx % 2) * 0.35,
+              phase: (p / pairCount) * Math.PI * 2 + dIdx * 0.8,
+            });
+          }
+        });
+
+        maxOuterRadius = isDiatomic
+          ? bondLength * 0.5 + Math.max(coreEnvR, partnerRadius) + 1.0
+          : bondLength + partnerRadius + 0.8;
+      }
+
+      // Для режиму зв'язків також тримаємо ядро всередині центральної оболонки
+      bondInner.add(nucleusGroup);
+    } else for (let sIdx = 0; sIdx < shellCount; sIdx++) {
+      const count = shells[sIdx];
+      if (count <= 0) continue;
+
+      const radius = baseRadius + sIdx * shellGap;
+      ringRadii.push(radius);
+      const isValence = sIdx === valenceIndex && highlightValence;
+      const ringColor = isValence ? PARTICLE_COLORS.ringValence : PARTICLE_COLORS.ringCore;
+
+      // Швидкість обертання: внутрішні оболонки рухаються швидше
+      const angularSpeed = (1.65 / Math.pow(sIdx + 1, 0.72)) * (sIdx % 2 === 0 ? 1 : -1);
+
+      if (mode === 'bohr') {
+        // Класична модель Бора: чіткі тонкі напівпрозорі кільця з легким 3D-нахилом
+        const ringGeo = this._track(new THREE.TorusGeometry(radius, isValence ? 0.036 : 0.022, 10, isHeavy ? 72 : 96));
+        const ringMat = this._track(
+          new THREE.MeshBasicMaterial({
+            color: ringColor,
+            transparent: true,
+            opacity: isValence ? 0.56 : 0.28,
+            depthWrite: false,
+          })
+        );
+        const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+        ringMesh.rotation.x = Math.PI / 2;
+        this.atomGroup.add(ringMesh);
+
+        // Дуже легкий ореол-підсилювач під валентним кільцем
+        if (isValence) {
+          const haloGeo = this._track(new THREE.RingGeometry(radius - 0.14, radius + 0.14, isHeavy ? 72 : 96));
+          const haloMat = this._track(
+            new THREE.MeshBasicMaterial({
+              color: PARTICLE_COLORS.ringValence,
+              transparent: true,
+              opacity: 0.12,
+              side: THREE.DoubleSide,
+              depthWrite: false,
+              blending: THREE.AdditiveBlending,
+            })
+          );
+          const halo = new THREE.Mesh(haloGeo, haloMat);
+          halo.rotation.x = Math.PI / 2;
+          this.atomGroup.add(halo);
+        }
+
+        const flatQuat = new THREE.Quaternion();
+        for (let eIdx = 0; eIdx < count; eIdx++) {
+          const angle = (eIdx / count) * Math.PI * 2 + sIdx * 0.65;
+          electronData.push({
+            isValence,
+            radiusX: radius,
+            radiusZ: radius,
+            speed: angularSpeed,
+            angle,
+            quat: flatQuat,
+          });
+        }
+
+        // Підпис оболонки (K, L, M...)
+        const labelText = `${SHELL_NAMES[sIdx] || `n=${sIdx + 1}`} · ${count}`;
+        const labelObj = createShellLabelSprite(labelText, isValence);
+        this._track(labelObj.texture);
+        this._track(labelObj.material);
+        // Чергуємо кут розміщення підписів для чистої читабельності
+        const labelAngle = -Math.PI * 0.35 + (sIdx % 2 === 0 ? 0.08 : -0.32);
+        labelObj.sprite.position.set(
+          Math.cos(labelAngle) * (radius + 0.18),
+          0.42 + (sIdx % 2) * 0.14,
+          Math.sin(labelAngle) * (radius + 0.18)
+        );
+        labelObj.sprite.visible = showLabels;
+        this.atomGroup.add(labelObj.sprite);
+        labelSprites.push(labelObj.sprite);
+      } else {
+        // Режим «Хмара / Спрощені орбіти»: 3D еліптичні орбіти + м'яка електронна хмара
+        const orbitCount = Math.min(count, isHeavy ? 3 : 4);
+        const orbitsForShell = [];
+        for (let o = 0; o < orbitCount; o++) {
+          const euler = new THREE.Euler(
+            0.35 + ((sIdx * 1.15 + o * 1.07) % Math.PI),
+            (sIdx * 0.78 + o * (Math.PI / orbitCount)),
+            (o * 0.62 - sIdx * 0.25)
+          );
+          const quat = new THREE.Quaternion().setFromEuler(euler);
+          const rx = radius * (1.0 + (o % 2 === 0 ? 0.04 : -0.05));
+          const rz = radius * (0.72 + (o % 3) * 0.09);
+
+          const curvePts = [];
+          const segs = isHeavy ? 52 : 68;
+          for (let p = 0; p <= segs; p++) {
+            const t = (p / segs) * Math.PI * 2;
+            const v = new THREE.Vector3(Math.cos(t) * rx, 0, Math.sin(t) * rz).applyQuaternion(quat);
+            curvePts.push(v);
+          }
+          const lineGeo = this._track(new THREE.BufferGeometry().setFromPoints(curvePts));
+          const lineMat = this._track(
+            new THREE.LineBasicMaterial({
+              color: ringColor,
+              transparent: true,
+              opacity: isValence ? 0.42 : 0.18,
+              depthWrite: false,
+            })
+          );
+          const line = new THREE.Line(lineGeo, lineMat);
+          this.atomGroup.add(line);
+          orbitsForShell.push({ quat, rx, rz });
+          orbitalEntries.push({ line, baseSpeed: angularSpeed * 0.04 });
+        }
+
+        for (let eIdx = 0; eIdx < count; eIdx++) {
+          const orbit = orbitsForShell[eIdx % orbitsForShell.length];
+          const slotInOrbit = Math.floor(eIdx / orbitsForShell.length);
+          const totalInOrbit = Math.ceil(count / orbitsForShell.length);
+          const angle = (slotInOrbit / totalInOrbit) * Math.PI * 2 + sIdx * 0.7;
+          electronData.push({
+            isValence,
+            radiusX: orbit.rx,
+            radiusZ: orbit.rz,
+            speed: angularSpeed * (0.85 + (eIdx % 3) * 0.12),
+            angle,
+            quat: orbit.quat,
+          });
+        }
+
+        // Об'ємна електронна хмара ймовірності (Points)
+        const pointsCount = isHeavy
+          ? Math.min(260, 70 + count * 9)
+          : Math.min(420, 95 + count * 22);
+        const cloudPositions = new Float32Array(pointsCount * 3);
+        const cloudRng = createRng(z * 313 + sIdx * 997);
+
+        for (let p = 0; p < pointsCount; p++) {
+          const u = cloudRng();
+          const v = cloudRng();
+          const theta = u * Math.PI * 2;
+          const phi = Math.acos(2 * v - 1);
+
+          // М'який гаусівський розподіл навколо радіуса оболонки (імітація s/p/d-орбіталей)
+          const g = (cloudRng() + cloudRng() + cloudRng() - 1.5) * 0.65;
+          let radial = radius + g * (0.65 + sIdx * 0.14);
+
+          if (sIdx === 1 || sIdx === 2) {
+            // Легкий p-подібний акцент
+            const lobe = 0.82 + 0.24 * Math.abs(Math.cos(phi));
+            radial *= lobe;
+          }
+
+          cloudPositions[p * 3] = radial * Math.sin(phi) * Math.cos(theta);
+          cloudPositions[p * 3 + 1] = radial * Math.cos(phi);
+          cloudPositions[p * 3 + 2] = radial * Math.sin(phi) * Math.sin(theta);
+        }
+
+        const cloudGeo = this._track(new THREE.BufferGeometry());
+        cloudGeo.setAttribute('position', new THREE.BufferAttribute(cloudPositions, 3));
+        const cloudMat = this._track(
+          new THREE.PointsMaterial({
+            color: ringColor,
+            size: isValence ? 0.56 : 0.44,
+            map: this.textures.cloudDot,
+            transparent: true,
+            opacity: isValence ? 0.34 : 0.18,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending,
+          })
+        );
+        const cloudPoints = new THREE.Points(cloudGeo, cloudMat);
+        this.atomGroup.add(cloudPoints);
+        cloudPointsGroups.push({ points: cloudPoints, speed: angularSpeed * 0.08 });
+
+        // Підписи оболонок у режимі хмари
+        const labelText = `${SHELL_NAMES[sIdx] || `n=${sIdx + 1}`} · ${count}`;
+        const labelObj = createShellLabelSprite(labelText, isValence);
+        this._track(labelObj.texture);
+        this._track(labelObj.material);
+        const labelAngle = -Math.PI * 0.25 + sIdx * 0.35;
+        labelObj.sprite.position.set(
+          Math.cos(labelAngle) * (radius + 0.25),
+          (sIdx % 2 === 0 ? 1 : -1) * (0.55 + sIdx * 0.22),
+          Math.sin(labelAngle) * (radius + 0.25)
+        );
+        labelObj.sprite.visible = showLabels;
+        this.atomGroup.add(labelObj.sprite);
+        labelSprites.push(labelObj.sprite);
+      }
+    }
+
+    // ─── ЕЛЕКТРОНИ (InstancedMesh + спрайти свічення) ─────
+    const coreElectrons = electronData.filter((e) => !e.isValence);
+    const valenceElectrons = electronData.filter((e) => e.isValence);
+
+    const coreElecRadius = isHeavy ? 0.145 : 0.175;
+    const valElecRadius = isHeavy ? 0.185 : 0.22;
+
+    const coreElecGeo = this._track(new THREE.SphereGeometry(coreElecRadius, elecSegments, elecRings));
+    const coreElecMat = this._track(
+      new THREE.MeshStandardMaterial({
+        color: PARTICLE_COLORS.electron,
+        emissive: PARTICLE_COLORS.electronEmissive,
+        emissiveIntensity: 0.85,
+        roughness: 0.24,
+        metalness: 0.1,
+      })
+    );
+
+    const valElecGeo = this._track(new THREE.SphereGeometry(valElecRadius, elecSegments, elecRings));
+    const valElecMat = this._track(
+      new THREE.MeshStandardMaterial({
+        color: PARTICLE_COLORS.valence,
+        emissive: PARTICLE_COLORS.valenceEmissive,
+        emissiveIntensity: 0.95,
+        roughness: 0.22,
+        metalness: 0.14,
+      })
+    );
+
+    let coreElecMesh = null;
+    if (coreElectrons.length > 0) {
+      coreElecMesh = new THREE.InstancedMesh(coreElecGeo, coreElecMat, coreElectrons.length);
+      coreElecMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      this.atomGroup.add(coreElecMesh);
+    }
+
+    let valElecMesh = null;
+    if (valenceElectrons.length > 0) {
+      valElecMesh = new THREE.InstancedMesh(valElecGeo, valElecMat, valenceElectrons.length);
+      valElecMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      this.atomGroup.add(valElecMesh);
+    }
+
+    // Легкі спрайти сяйва навколо електронів
+    const createGlowSprites = (list, texture, scale) => {
+      const mat = this._track(
+        new THREE.SpriteMaterial({
+          map: texture,
+          transparent: true,
+          opacity: 0.62,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+        })
+      );
+      return list.map(() => {
+        const sp = new THREE.Sprite(mat);
+        sp.scale.set(scale, scale, 1);
+        this.atomGroup.add(sp);
+        return sp;
+      });
+    };
+
+    const coreSprites = createGlowSprites(
+      coreElectrons,
+      this.textures.cyanGlow,
+      coreElecRadius * 5.2
+    );
+    const valSprites = createGlowSprites(
+      valenceElectrons,
+      this.textures.amberGlow,
+      valElecRadius * 6.0
+    );
+
+    // Опускаємо координатну сітку нижче великого атома
+    this.ambienceGrid.position.y = -Math.max(7.5, maxOuterRadius * 1.12);
+
+    this._atomState = {
+      nucleusGroup,
+      bondGroup,
+      bondElectronEntries,
+      protonMesh,
+      neutronMesh,
+      protonMeta,
+      neutronMeta,
+      coreElecMesh,
+      valElecMesh,
+      coreElectrons,
+      valenceElectrons,
+      coreSprites,
+      valSprites,
+      labelSprites,
+      cloudPointsGroups,
+      orbitalEntries,
+      maxOuterRadius,
+      clusterRadius,
+    };
+
+    // Розраховуємо оптимальну позицію камери для поточного розміру атома
+    const aspect = this.camera.aspect || 1.4;
+    const fitFactor = aspect < 0.85 ? 2.8 : aspect < 1.2 ? 2.35 : 2.15;
+    const modeScale = mode === 'bonds' ? 1.32 : 1.0;
+    const idealDist = Math.max(7.2, maxOuterRadius * fitFactor * modeScale);
+    if (mode === 'bohr') {
+      this._defaultCamOffset.set(0, idealDist * 0.62, idealDist * 0.88);
+    } else if (mode === 'bonds') {
+      this._defaultCamOffset.set(idealDist * 0.24, idealDist * 0.3, idealDist * 0.96);
+    } else {
+      this._defaultCamOffset.set(idealDist * 0.25, idealDist * 0.42, idealDist * 0.94);
+    }
+
+    if (autoFrame) {
+      this._cameraGoal = {
+        pos: this._defaultCamOffset.clone(),
+        target: new THREE.Vector3(0, 0, 0),
+      };
+    }
+
+    // Одразу оновлюємо позиції в поточний момент часу
+    this._updateAtomFrame(0);
+  }
+
+  /**
+   * Оновлює налаштування візуалізації.
+   */
+  updateSettings(partial) {
+    const prev = { ...this.settings };
+    this.settings = { ...this.settings, ...partial };
+
+    // Перебудова не потрібна лише для швидкості, паузи або видимості підписів
+    if (partial.showLabels !== undefined && this._atomState) {
+      for (const sp of this._atomState.labelSprites) {
+        sp.visible = this.settings.showLabels;
+      }
+    }
+
+    const needsRebuild =
+      prev.mode !== this.settings.mode ||
+      prev.highlightValence !== this.settings.highlightValence ||
+      prev.nucleusCutaway !== this.settings.nucleusCutaway;
+
+    if (needsRebuild && this._lastConfig) {
+      this.setAtom({
+        ...this._lastConfig,
+        autoFrame: prev.mode !== this.settings.mode,
+      });
+    }
+  }
+
+  resetCamera() {
+    this._cameraGoal = {
+      pos: this._defaultCamOffset.clone(),
+      target: new THREE.Vector3(0, 0, 0),
+    };
+  }
+
+  handleResize() {
+    if (this._disposed) return;
+    const width = this.container.clientWidth || 1;
+    const height = this.container.clientHeight || 1;
+    this.camera.aspect = width / height;
+    this.camera.updateProjectionMatrix();
+    this.renderer.setSize(width, height);
+  }
+
+  _updateAtomFrame(dt) {
+    const st = this._atomState;
+    if (!st) return;
+
+    const effectiveDt = this.settings.paused ? 0 : dt * this.settings.speed;
+    this.simTime += effectiveDt;
+    const t = this.simTime;
+
+    // 1. Обертання та легке теплове тремтіння нуклонів у ядрі
+    st.nucleusGroup.rotation.y += effectiveDt * 0.22;
+    st.nucleusGroup.rotation.x = Math.sin(t * 0.18) * 0.14;
+
+    const jitterAmp = this.settings.speed > 0 && !this.settings.paused ? 0.018 : 0;
+
+    const updateNucleons = (mesh, meta) => {
+      if (!mesh) return;
+      for (let i = 0; i < meta.length; i++) {
+        const m = meta[i];
+        if (m.hiddenByCutaway) {
+          this._dummy.position.set(0, 0, 0);
+          this._dummy.scale.set(0, 0, 0);
+        } else {
+          const jx = Math.sin(t * m.freq + m.phase) * jitterAmp;
+          const jy = Math.cos(t * (m.freq * 1.13) + m.phase * 1.7) * jitterAmp;
+          const jz = Math.sin(t * (m.freq * 0.89) - m.phase * 0.9) * jitterAmp;
+          this._dummy.position.set(m.base.x + jx, m.base.y + jy, m.base.z + jz);
+          this._dummy.scale.set(1, 1, 1);
+        }
+        this._dummy.rotation.set(0, 0, 0);
+        this._dummy.updateMatrix();
+        mesh.setMatrixAt(i, this._dummy.matrix);
+      }
+      mesh.instanceMatrix.needsUpdate = true;
+    };
+
+    updateNucleons(st.protonMesh, st.protonMeta);
+    updateNucleons(st.neutronMesh, st.neutronMeta);
+
+    // 2. Плавне обертання електронних хмар у режимі «Хмара»
+    for (const cp of st.cloudPointsGroups) {
+      cp.points.rotation.y += effectiveDt * cp.speed;
+      cp.points.rotation.x += effectiveDt * cp.speed * 0.4;
+    }
+
+    // 2b. Плавне обертання молекули та анімація спільних електронних пар у режимі «Зв'язки»
+    if (st.bondGroup) {
+      st.bondGroup.rotation.y += effectiveDt * 0.26;
+      for (const be of st.bondElectronEntries) {
+        const a = t * be.speed + be.phase;
+        this._tmpVec
+          .copy(be.center)
+          .addScaledVector(be.perp1, Math.cos(a) * be.orbitR)
+          .addScaledVector(be.perp2, Math.sin(a) * be.orbitR);
+        be.mesh.position.copy(this._tmpVec);
+        be.sprite.position.copy(this._tmpVec);
+      }
+    }
+
+    // 3. Рух електронів по своїх орбітах із різними швидкостями
+    const updateElectrons = (mesh, list, sprites) => {
+      if (!mesh) return;
+      for (let i = 0; i < list.length; i++) {
+        const e = list[i];
+        const a = e.angle + t * e.speed;
+        this._tmpVec.set(Math.cos(a) * e.radiusX, 0, Math.sin(a) * e.radiusZ);
+        this._tmpVec.applyQuaternion(e.quat);
+
+        this._dummy.position.copy(this._tmpVec);
+        const pulse = e.isValence ? 1 + Math.sin(t * 3.5 + i) * 0.1 : 1;
+        this._dummy.scale.set(pulse, pulse, pulse);
+        this._dummy.rotation.set(0, 0, 0);
+        this._dummy.updateMatrix();
+        mesh.setMatrixAt(i, this._dummy.matrix);
+
+        if (sprites[i]) {
+          sprites[i].position.copy(this._tmpVec);
+        }
+      }
+      mesh.instanceMatrix.needsUpdate = true;
+    };
+
+    updateElectrons(st.coreElecMesh, st.coreElectrons, st.coreSprites);
+    updateElectrons(st.valElecMesh, st.valenceElectrons, st.valSprites);
+  }
+
+  _animate() {
+    if (this._disposed) return;
+    this.rafId = requestAnimationFrame(() => this._animate());
+
+    const now = performance.now();
+    const dt = Math.min(0.05, (now - this.lastFrameTime) / 1000);
+    this.lastFrameTime = now;
+
+    // Плавний переліт камери після зміни елемента або «Скинути камеру»
+    if (this._cameraGoal) {
+      const alpha = 1 - Math.exp(-dt * 5.2);
+      this.camera.position.lerp(this._cameraGoal.pos, alpha);
+      this.controls.target.lerp(this._cameraGoal.target, alpha);
+      if (
+        this.camera.position.distanceTo(this._cameraGoal.pos) < 0.08 &&
+        this.controls.target.distanceTo(this._cameraGoal.target) < 0.05
+      ) {
+        this._cameraGoal = null;
+      }
+    }
+
+    if (this._ambienceStars) {
+      this._ambienceStars.rotation.y += dt * 0.006;
+    }
+
+    this._updateAtomFrame(dt);
+    this.controls.update();
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  dispose() {
+    this._disposed = true;
+    if (this.rafId !== null) cancelAnimationFrame(this.rafId);
+    this._resizeObserver.disconnect();
+    this.renderer.domElement.removeEventListener('webglcontextlost', this._onLost);
+    this._clearAtom();
+    Object.values(this.textures).forEach((tex) => tex.dispose());
+    this.controls.dispose();
+    this.renderer.dispose();
+    if (this.renderer.domElement.parentNode) {
+      this.renderer.domElement.parentNode.removeChild(this.renderer.domElement);
+    }
+  }
+}
+
+
+      /* ═══════════════════════════════════════════════════════
+       * 3. КОНТРОЛЕР ІНТЕРФЕЙСУ ТА ТАБЛИЦІ (ui)
+       * ═══════════════════════════════════════════════════════ */
+/**
+ * Модуль інтерфейсу: інтерактивна періодична таблиця (118 елементів),
+ * пошук, фільтри, бічна картка елемента та панель керування 3D-моделлю.
+ */
+
+const PLAY_ICON = `<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l10.6-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14Z"/></svg>`;
+const PAUSE_ICON = `<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4.5" height="16" rx="1.2"/><rect x="13.5" y="4" width="4.5" height="16" rx="1.2"/></svg>`;
+
+class AtomUI {
+  constructor(callbacks) {
+    this.cb = callbacks;
+    this.activeCategory = 'all';
+    this.searchQuery = '';
+    this.tileMap = new Map();
+    this.tableOpen = true;
+
+    this.els = {
+      // Верхній HUD / сцена
+      hudSymbol: document.getElementById('hud-symbol'),
+      hudName: document.getElementById('hud-name'),
+      hudMeta: document.getElementById('hud-meta'),
+      hudPerfBadge: document.getElementById('hud-perf-badge'),
+      btnResetCamera: document.getElementById('btn-reset-camera'),
+      btnPrevEl: document.getElementById('btn-prev-el'),
+      btnNextEl: document.getElementById('btn-next-el'),
+      btnToggleTable: document.getElementById('btn-toggle-table'),
+      btnCloseTable: document.getElementById('btn-close-table'),
+      tableDrawer: document.getElementById('table-drawer'),
+      tableGrid: document.getElementById('periodic-table'),
+      categoryFilters: document.getElementById('category-filters'),
+      searchInput: document.getElementById('search-input'),
+      searchClear: document.getElementById('search-clear'),
+      searchCount: document.getElementById('search-count'),
+      quickJump: document.getElementById('quick-jump'),
+
+      // Бічна картка елемента
+      cardTile: document.getElementById('card-tile'),
+      cardZ: document.getElementById('card-z'),
+      cardIsotope: document.getElementById('card-isotope'),
+      cardSymbol: document.getElementById('card-symbol'),
+      cardChargeSup: document.getElementById('card-charge-sup'),
+      cardName: document.getElementById('card-name'),
+      cardCategory: document.getElementById('card-category'),
+      statProtons: document.getElementById('stat-protons'),
+      statNeutrons: document.getElementById('stat-neutrons'),
+      statElectrons: document.getElementById('stat-electrons'),
+      metaMass: document.getElementById('meta-mass'),
+      metaPeriod: document.getElementById('meta-period'),
+      metaGroup: document.getElementById('meta-group'),
+      metaCharge: document.getElementById('meta-charge'),
+      metaValence: document.getElementById('meta-valence'),
+      metaConfig: document.getElementById('meta-config'),
+      shellBreakdown: document.getElementById('shell-breakdown'),
+      cardIsotopeNote: document.getElementById('card-isotope-note'),
+
+      // Налаштування 3D-моделі
+      modeBtns: Array.from(document.querySelectorAll('[data-mode]')),
+      speedSlider: document.getElementById('speed-slider'),
+      speedValue: document.getElementById('speed-value'),
+      btnPlayPause: document.getElementById('btn-play-pause'),
+      toggleLabels: document.getElementById('toggle-labels'),
+      toggleValence: document.getElementById('toggle-valence'),
+      toggleCutaway: document.getElementById('toggle-cutaway'),
+
+      // Інформація про хімічний зв'язок (режим «Зв'язки»)
+      bondInfo: document.getElementById('bond-info'),
+      bondFormula: document.getElementById('bond-formula'),
+      bondType: document.getElementById('bond-type'),
+      bondGeometry: document.getElementById('bond-geometry'),
+      bondAngle: document.getElementById('bond-angle'),
+
+      // Ізотопи та іони
+      btnNeutronDec: document.getElementById('btn-neutron-dec'),
+      btnNeutronInc: document.getElementById('btn-neutron-inc'),
+      btnNeutronReset: document.getElementById('btn-neutron-reset'),
+      neutronSlider: document.getElementById('neutron-slider'),
+      neutronReadout: document.getElementById('neutron-readout'),
+
+      btnChargeDec: document.getElementById('btn-charge-dec'),
+      btnChargeInc: document.getElementById('btn-charge-inc'),
+      btnChargeReset: document.getElementById('btn-charge-reset'),
+      chargeReadout: document.getElementById('charge-readout'),
+
+      // Мобільне перемикання панелі
+      mobileTabs: Array.from(document.querySelectorAll('[data-panel-tab]')),
+      sidebar: document.getElementById('inspector-sidebar'),
+      webglFallback: document.getElementById('webgl-fallback'),
+      webglContainer: document.getElementById('scene-container'),
+    };
+
+    this._renderCategoryFilters();
+    this._renderPeriodicTable();
+    this._bindEvents();
+  }
+
+  _renderCategoryFilters() {
+    const frag = document.createDocumentFragment();
+    const allBtn = document.createElement('button');
+    allBtn.type = 'button';
+    allBtn.className = 'filter-chip is-active';
+    allBtn.dataset.category = 'all';
+    allBtn.textContent = 'Усі (118)';
+    frag.appendChild(allBtn);
+
+    for (const [key, meta] of Object.entries(CATEGORY_META)) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'filter-chip';
+      btn.dataset.category = key;
+      btn.style.setProperty('--chip-color', meta.color);
+      btn.innerHTML = `<span class="chip-dot" aria-hidden="true"></span><span>${meta.label}</span>`;
+      frag.appendChild(btn);
+    }
+
+    this.els.categoryFilters.appendChild(frag);
+  }
+
+  _renderPeriodicTable() {
+    const frag = document.createDocumentFragment();
+
+    // Номери груп 1–18
+    for (let g = 1; g <= 18; g++) {
+      const gl = document.createElement('div');
+      gl.className = 'pt-group-label';
+      gl.style.gridRow = '1';
+      gl.style.gridColumn = String(g + 1);
+      gl.textContent = String(g);
+      frag.appendChild(gl);
+    }
+
+    // Номери періодів 1–7
+    for (let p = 1; p <= 7; p++) {
+      const pl = document.createElement('div');
+      pl.className = 'pt-period-label';
+      pl.style.gridRow = String(p + 1);
+      pl.style.gridColumn = '1';
+      pl.textContent = String(p);
+      frag.appendChild(pl);
+    }
+
+    // Розміщуємо роздільник-підпис для лантаноїдів та актиноїдів
+    const gapRow = document.createElement('div');
+    gapRow.className = 'pt-series-gap';
+    gapRow.style.gridRow = '9';
+    gapRow.style.gridColumn = '1 / span 19';
+    frag.appendChild(gapRow);
+
+    const lanthLabel = document.createElement('div');
+    lanthLabel.className = 'pt-series-label';
+    lanthLabel.style.gridRow = '10';
+    lanthLabel.style.gridColumn = '1 / span 4';
+    lanthLabel.textContent = '57–71 Лантаноїди';
+    frag.appendChild(lanthLabel);
+
+    const actLabel = document.createElement('div');
+    actLabel.className = 'pt-series-label';
+    actLabel.style.gridRow = '11';
+    actLabel.style.gridColumn = '1 / span 4';
+    actLabel.textContent = '89–103 Актиноїди';
+    frag.appendChild(actLabel);
+
+    // Клітинки-посилання в основній таблиці
+    const lanthRef = document.createElement('button');
+    lanthRef.type = 'button';
+    lanthRef.className = 'pt-ref';
+    lanthRef.style.gridRow = '7';
+    lanthRef.style.gridColumn = '4';
+    lanthRef.innerHTML = '<span>57–71</span><small>La–Lu</small>';
+    lanthRef.addEventListener('click', () => {
+      this.activeCategory = 'lanthanide';
+      this._syncCategoryUI();
+      this._applyFilters();
+    });
+    frag.appendChild(lanthRef);
+
+    const actRef = document.createElement('button');
+    actRef.type = 'button';
+    actRef.className = 'pt-ref pt-ref-act';
+    actRef.style.gridRow = '8';
+    actRef.style.gridColumn = '4';
+    actRef.innerHTML = '<span>89–103</span><small>Ac–Lr</small>';
+    actRef.addEventListener('click', () => {
+      this.activeCategory = 'actinide';
+      this._syncCategoryUI();
+      this._applyFilters();
+    });
+    frag.appendChild(actRef);
+
+    // Усі 118 елементів
+    for (const el of ELEMENTS) {
+      const meta = CATEGORY_META[el.category];
+      const tile = document.createElement('button');
+      tile.type = 'button';
+      tile.className = 'pt-tile';
+      tile.dataset.z = String(el.z);
+      tile.dataset.category = el.category;
+      tile.style.gridRow = String(el.gridRow + 1);
+      tile.style.gridColumn = String(el.gridCol + 1);
+      tile.style.setProperty('--tile-color', meta.color);
+      tile.style.setProperty('--tile-bg', meta.bg);
+      tile.style.setProperty('--tile-border', meta.border);
+      tile.setAttribute('aria-label', `${el.z} ${el.name} (${el.symbol}) — ${meta.label}`);
+      tile.title = `${el.z}. ${el.name} (${el.symbol}) · ${meta.label}`;
+      tile.innerHTML = `
+        <span class="pt-z">${el.z}</span>
+        <span class="pt-sym">${el.symbol}</span>
+        <span class="pt-name">${el.name}</span>
+      `;
+      tile.addEventListener('click', () => {
+        this.cb.onSelectElement(el.z);
+      });
+      this.tileMap.set(el.z, tile);
+      frag.appendChild(tile);
+    }
+
+    this.els.tableGrid.appendChild(frag);
+  }
+
+  _bindEvents() {
+    this.els.btnResetCamera.addEventListener('click', () => this.cb.onResetCamera());
+    this.els.btnPrevEl.addEventListener('click', () => this.cb.onStepElement(-1));
+    this.els.btnNextEl.addEventListener('click', () => this.cb.onStepElement(1));
+
+    this.els.btnToggleTable.addEventListener('click', () => this.setTableOpen(!this.tableOpen));
+    this.els.btnCloseTable.addEventListener('click', () => this.setTableOpen(false));
+
+    // Пошук
+    this.els.searchInput.addEventListener('input', () => {
+      this.searchQuery = this.els.searchInput.value;
+      this.els.searchClear.hidden = this.searchQuery.length === 0;
+      this._applyFilters();
+    });
+
+    this.els.searchInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        const firstMatch = ELEMENTS.find(
+          (el) =>
+            matchesSearch(el, this.searchQuery) &&
+            (this.activeCategory === 'all' || el.category === this.activeCategory)
+        );
+        if (firstMatch) {
+          this.cb.onSelectElement(firstMatch.z);
+        }
+      }
+    });
+
+    this.els.searchClear.addEventListener('click', () => {
+      this.searchQuery = '';
+      this.els.searchInput.value = '';
+      this.els.searchClear.hidden = true;
+      this._applyFilters();
+      this.els.searchInput.focus();
+    });
+
+    // Фільтри категорій
+    this.els.categoryFilters.addEventListener('click', (e) => {
+      const chip = e.target.closest('[data-category]');
+      if (!chip) return;
+      this.activeCategory = chip.dataset.category;
+      this._syncCategoryUI();
+      this._applyFilters();
+    });
+
+    // Швидкі пресети популярних елементів
+    this.els.quickJump.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-jump-z]');
+      if (!btn) return;
+      this.cb.onSelectElement(parseInt(btn.dataset.jumpZ, 10));
+    });
+
+    // Режим візуалізації
+    for (const btn of this.els.modeBtns) {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.mode;
+        this.cb.onSettingsChange({ mode });
+      });
+    }
+
+    // Швидкість та пауза
+    this.els.speedSlider.addEventListener('input', () => {
+      const speed = parseFloat(this.els.speedSlider.value);
+      this.els.speedValue.textContent = `${speed.toFixed(1)}×`;
+      this.cb.onSettingsChange({ speed });
+    });
+
+    this.els.btnPlayPause.addEventListener('click', () => {
+      this.cb.onTogglePause();
+    });
+
+    // Перемикачі опцій
+    this.els.toggleLabels.addEventListener('change', () => {
+      this.cb.onSettingsChange({ showLabels: this.els.toggleLabels.checked });
+    });
+    this.els.toggleValence.addEventListener('change', () => {
+      this.cb.onSettingsChange({ highlightValence: this.els.toggleValence.checked });
+    });
+    this.els.toggleCutaway.addEventListener('change', () => {
+      this.cb.onSettingsChange({ nucleusCutaway: this.els.toggleCutaway.checked });
+    });
+
+    // Ізотопи (нейтрони)
+    this.els.btnNeutronDec.addEventListener('click', () => this.cb.onAdjustNeutrons(-1));
+    this.els.btnNeutronInc.addEventListener('click', () => this.cb.onAdjustNeutrons(1));
+    this.els.btnNeutronReset.addEventListener('click', () => this.cb.onResetNeutrons());
+    this.els.neutronSlider.addEventListener('input', () => {
+      this.cb.onSetNeutrons(parseInt(this.els.neutronSlider.value, 10));
+    });
+
+    // Іони (заряд)
+    this.els.btnChargeDec.addEventListener('click', () => this.cb.onAdjustCharge(-1));
+    this.els.btnChargeInc.addEventListener('click', () => this.cb.onAdjustCharge(1));
+    this.els.btnChargeReset.addEventListener('click', () => this.cb.onResetCharge());
+
+    // Вкладки на мобільному екрані
+    for (const tab of this.els.mobileTabs) {
+      tab.addEventListener('click', () => {
+        const target = tab.dataset.panelTab;
+        for (const t of this.els.mobileTabs) {
+          t.classList.toggle('is-active', t === tab);
+          t.setAttribute('aria-pressed', String(t === tab));
+        }
+        if (target === 'table') {
+          this.setTableOpen(true);
+          this.els.sidebar.classList.remove('is-mobile-open');
+        } else if (target === 'inspector') {
+          this.setTableOpen(false);
+          this.els.sidebar.classList.add('is-mobile-open');
+        } else {
+          this.setTableOpen(false);
+          this.els.sidebar.classList.remove('is-mobile-open');
+        }
+      });
+    }
+
+    // Клавіатурні скорочення
+    window.addEventListener('keydown', (e) => {
+      const tag = document.activeElement?.tagName;
+      const inInput = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+
+      if (e.key === 'Escape' && this.tableOpen) {
+        this.setTableOpen(false);
+        return;
+      }
+      if (inInput) return;
+
+      if (e.key === '/') {
+        e.preventDefault();
+        this.setTableOpen(true);
+        setTimeout(() => this.els.searchInput.focus(), 60);
+      } else if (e.code === 'Space') {
+        e.preventDefault();
+        this.cb.onTogglePause();
+      } else if (e.key === 'r' || e.key === 'R' || e.key === 'к' || e.key === 'К') {
+        this.cb.onResetCamera();
+      } else if (e.key === 'ArrowRight') {
+        this.cb.onStepElement(1);
+      } else if (e.key === 'ArrowLeft') {
+        this.cb.onStepElement(-1);
+      }
+    });
+  }
+
+  _syncCategoryUI() {
+    const chips = this.els.categoryFilters.querySelectorAll('[data-category]');
+    chips.forEach((chip) => {
+      const active = chip.dataset.category === this.activeCategory;
+      chip.classList.toggle('is-active', active);
+      chip.setAttribute('aria-pressed', String(active));
+    });
+  }
+
+  _applyFilters() {
+    let matchCount = 0;
+    const hasFilter = this.activeCategory !== 'all' || this.searchQuery.trim().length > 0;
+
+    for (const el of ELEMENTS) {
+      const tile = this.tileMap.get(el.z);
+      if (!tile) continue;
+      const matchesCat = this.activeCategory === 'all' || el.category === this.activeCategory;
+      const matchesQ = matchesSearch(el, this.searchQuery);
+      const isMatch = matchesCat && matchesQ;
+      if (isMatch) matchCount++;
+
+      tile.classList.toggle('is-dimmed', hasFilter && !isMatch);
+      tile.classList.toggle('is-match', hasFilter && isMatch);
+    }
+
+    this.els.searchCount.textContent =
+      matchCount === 118 ? '118 елементів' : `Знайдено: ${matchCount} із 118`;
+  }
+
+  setTableOpen(isOpen) {
+    this.tableOpen = isOpen;
+    this.els.tableDrawer.classList.toggle('is-collapsed', !isOpen);
+    this.els.btnToggleTable.setAttribute('aria-expanded', String(isOpen));
+    this.els.btnToggleTable.classList.toggle('is-active', isOpen);
+    this.els.btnToggleTable.querySelector('span').textContent = isOpen
+      ? 'Сховати таблицю'
+      : 'Періодична таблиця';
+  }
+
+  updateElementState(element, neutrons, charge, settings) {
+    const meta = CATEGORY_META[element.category];
+    const electrons = Math.max(0, element.z - charge);
+    const massNumber = element.z + neutrons;
+    const isNeutral = charge === 0;
+    const shells = getShellDistribution(electrons, isNeutral);
+    const valenceCount = shells.length > 0 ? shells[shells.length - 1] : 0;
+    const config = getElectronConfiguration(electrons, isNeutral);
+    const nBounds = getNeutronBounds(element);
+    const cBounds = getChargeBounds(element);
+
+    // Активна плитка у періодичній таблиці
+    this.tileMap.forEach((tile, z) => {
+      const selected = z === element.z;
+      tile.classList.toggle('is-selected', selected);
+      tile.setAttribute('aria-current', selected ? 'true' : 'false');
+    });
+
+    // Плаваючий HUD у 3D-сцені
+    const chargeSup = formatChargeBadge(charge);
+    this.els.hudSymbol.textContent = `${toSuperscript(massNumber)}${element.symbol}${chargeSup}`;
+    this.els.hudSymbol.style.color = meta.color;
+    this.els.hudName.textContent = element.name;
+    this.els.hudMeta.textContent = `Z = ${element.z} · N = ${neutrons} · e⁻ = ${electrons}`;
+    this.els.hudPerfBadge.hidden = element.z <= 50;
+
+    // Бічна картка елемента
+    this.els.cardTile.style.setProperty('--accent', meta.color);
+    this.els.cardTile.style.setProperty('--accent-bg', meta.bg);
+    this.els.cardTile.style.setProperty('--accent-border', meta.border);
+    this.els.cardZ.textContent = String(element.z);
+    this.els.cardIsotope.textContent = String(massNumber);
+    this.els.cardSymbol.textContent = element.symbol;
+    this.els.cardChargeSup.textContent = chargeSup;
+    this.els.cardName.textContent = element.name;
+    this.els.cardCategory.textContent = meta.label;
+    this.els.cardCategory.style.color = meta.color;
+    this.els.cardCategory.style.backgroundColor = meta.bg;
+    this.els.cardCategory.style.borderColor = meta.border;
+
+    this.els.statProtons.textContent = String(element.z);
+    this.els.statNeutrons.textContent = String(neutrons);
+    this.els.statElectrons.textContent = String(electrons);
+
+    this.els.metaMass.textContent = `${massNumber} (${element.symbol}-${massNumber})`;
+    this.els.metaPeriod.textContent = `${element.period} період`;
+    this.els.metaGroup.textContent =
+      element.category === 'lanthanide'
+        ? '3 (лантаноїд)'
+        : element.category === 'actinide'
+          ? '3 (актиноїд)'
+          : `${element.group} група`;
+    this.els.metaCharge.textContent = formatCharge(charge);
+    this.els.metaValence.textContent =
+      shells.length > 0 ? `${valenceCount} (${SHELL_NAMES[shells.length - 1] || `n=${shells.length}`})` : '0';
+    this.els.metaConfig.textContent = config;
+
+    // Помітка, якщо змінено ізотоп або заряд
+    const notes = [];
+    if (neutrons !== element.neutrons) {
+      notes.push(`Ізотоп ${element.symbol}-${massNumber} (за замовч. N=${element.neutrons})`);
+    }
+    if (charge !== 0) {
+      notes.push(`Іон ${element.symbol}${chargeSup}`);
+    }
+    this.els.cardIsotopeNote.hidden = notes.length === 0;
+    this.els.cardIsotopeNote.textContent = notes.join(' · ');
+
+    // Чіпси електронних оболонок (K, L, M, ...)
+    this.els.shellBreakdown.innerHTML = '';
+    if (shells.length === 0) {
+      const empty = document.createElement('span');
+      empty.className = 'shell-chip';
+      empty.textContent = 'Без електронів';
+      this.els.shellBreakdown.appendChild(empty);
+    } else {
+      shells.forEach((count, idx) => {
+        const chip = document.createElement('span');
+        const isValence = idx === shells.length - 1;
+        chip.className = `shell-chip${isValence && settings.highlightValence ? ' is-valence' : ''}`;
+        chip.innerHTML = `<strong>${SHELL_NAMES[idx] || `n${idx + 1}`}</strong><span>${count}</span>`;
+        this.els.shellBreakdown.appendChild(chip);
+      });
+    }
+
+    // Синхронізація контролів ізотопу
+    this.els.neutronSlider.min = String(nBounds.min);
+    this.els.neutronSlider.max = String(nBounds.max);
+    this.els.neutronSlider.value = String(neutrons);
+    this.els.neutronReadout.textContent = `${neutrons}`;
+    this.els.btnNeutronDec.disabled = neutrons <= nBounds.min;
+    this.els.btnNeutronInc.disabled = neutrons >= nBounds.max;
+    this.els.btnNeutronReset.disabled = neutrons === element.neutrons;
+
+    // Синхронізація контролів іона
+    const chargeDisplay = charge === 0 ? '0' : charge > 0 ? `+${charge}` : `−${Math.abs(charge)}`;
+    this.els.chargeReadout.textContent = chargeDisplay;
+    this.els.btnChargeDec.disabled = charge <= cBounds.min;
+    this.els.btnChargeInc.disabled = charge >= cBounds.max;
+    this.els.btnChargeReset.disabled = charge === 0;
+
+    // Синхронізація кнопок навігації
+    this.els.btnPrevEl.disabled = element.z <= 1;
+    this.els.btnNextEl.disabled = element.z >= 118;
+
+    // Синхронізація блоку хімічного зв'язку (для режиму «Зв'язки»)
+    const bp = getBondingProfile(element);
+    this.els.bondFormula.textContent = bp.formula;
+    this.els.bondType.textContent = bp.bondType;
+    this.els.bondGeometry.textContent = bp.geometry;
+    this.els.bondAngle.textContent =
+      bp.directions.length === 0 ? '0 зв’язків' : `${bp.angle} · ${bp.directions.length} зв.`;
+    this.els.bondInfo.hidden = settings.mode !== 'bonds';
+
+    this.syncSettings(settings);
+  }
+
+  syncSettings(settings) {
+    for (const btn of this.els.modeBtns) {
+      const active = btn.dataset.mode === settings.mode;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    }
+
+    this.els.speedSlider.value = String(settings.speed);
+    this.els.speedValue.textContent = `${settings.speed.toFixed(1)}×`;
+
+    this.els.btnPlayPause.innerHTML = settings.paused
+      ? `${PLAY_ICON}<span>Відтворити</span>`
+      : `${PAUSE_ICON}<span>Пауза</span>`;
+    this.els.btnPlayPause.setAttribute('aria-pressed', String(settings.paused));
+    this.els.btnPlayPause.classList.toggle('is-paused', settings.paused);
+
+    this.els.toggleLabels.checked = settings.showLabels;
+    this.els.toggleValence.checked = settings.highlightValence;
+    this.els.toggleCutaway.checked = settings.nucleusCutaway;
+  }
+
+  showWebGLFallback(message) {
+    this.els.webglContainer.hidden = true;
+    this.els.webglFallback.hidden = false;
+    if (message) {
+      const desc = this.els.webglFallback.querySelector('p');
+      if (desc) desc.textContent = message;
+    }
+  }
+}
+
+
+      /* ═══════════════════════════════════════════════════════
+       * 4. ГОЛОВНА ЛОГІКА ЗАСТОСУНКУ (app)
+       * ═══════════════════════════════════════════════════════ */
+/**
+ * Головний модуль застосунку «3D-моделі атомів хімічних елементів».
+ * Зв'язує базу елементів, рушій 3D-сцени та UI.
+ */
+
+function getInitialZ() {
+  const rawHash = window.location.hash.replace('#', '').trim();
+  const parsed = parseInt(rawHash, 10);
+  if (Number.isFinite(parsed) && ELEMENT_BY_Z.has(parsed)) {
+    return parsed;
+  }
+  return 6; // Карбон (C) — наочний і збалансований атом для першого екрана
+}
+
+const prefersReducedMotion =
+  typeof window.matchMedia === 'function' &&
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const state = {
+  z: getInitialZ(),
+  neutrons: ELEMENT_BY_Z.get(getInitialZ()).neutrons,
+  charge: 0,
+  settings: {
+    mode: 'bohr',
+    speed: prefersReducedMotion ? 0.3 : 1.0,
+    paused: false,
+    showLabels: true,
+    highlightValence: true,
+    nucleusCutaway: false,
+  },
+};
+
+let scene = null;
+
+const ui = new AtomUI({
+  onSelectElement(z) {
+    const next = ELEMENT_BY_Z.get(z);
+    if (!next) return;
+    state.z = next.z;
+    state.neutrons = next.neutrons;
+    state.charge = 0;
+    history.replaceState(null, '', `#${next.z}`);
+    renderAll(true);
+  },
+
+  onStepElement(delta) {
+    const targetZ = Math.max(1, Math.min(118, state.z + delta));
+    if (targetZ === state.z) return;
+    const next = ELEMENT_BY_Z.get(targetZ);
+    if (!next) return;
+    state.z = next.z;
+    state.neutrons = next.neutrons;
+    state.charge = 0;
+    history.replaceState(null, '', `#${next.z}`);
+    renderAll(true);
+  },
+
+  onResetCamera() {
+    if (scene) scene.resetCamera();
+  },
+
+  onSettingsChange(partial) {
+    state.settings = { ...state.settings, ...partial };
+    if (scene) scene.updateSettings(partial);
+    const el = ELEMENT_BY_Z.get(state.z);
+    ui.updateElementState(el, state.neutrons, state.charge, state.settings);
+  },
+
+  onTogglePause() {
+    state.settings.paused = !state.settings.paused;
+    if (scene) scene.updateSettings({ paused: state.settings.paused });
+    ui.syncSettings(state.settings);
+  },
+
+  onAdjustNeutrons(delta) {
+    const el = ELEMENT_BY_Z.get(state.z);
+    const { min, max } = getNeutronBounds(el);
+    const nextN = Math.max(min, Math.min(max, state.neutrons + delta));
+    if (nextN === state.neutrons) return;
+    state.neutrons = nextN;
+    renderAll(false);
+  },
+
+  onSetNeutrons(value) {
+    const el = ELEMENT_BY_Z.get(state.z);
+    const { min, max } = getNeutronBounds(el);
+    const nextN = Math.max(min, Math.min(max, Number.isFinite(value) ? value : el.neutrons));
+    if (nextN === state.neutrons) return;
+    state.neutrons = nextN;
+    renderAll(false);
+  },
+
+  onResetNeutrons() {
+    const el = ELEMENT_BY_Z.get(state.z);
+    if (state.neutrons === el.neutrons) return;
+    state.neutrons = el.neutrons;
+    renderAll(false);
+  },
+
+  onAdjustCharge(delta) {
+    const el = ELEMENT_BY_Z.get(state.z);
+    const { min, max } = getChargeBounds(el);
+    const nextCharge = Math.max(min, Math.min(max, state.charge + delta));
+    if (nextCharge === state.charge) return;
+    state.charge = nextCharge;
+    renderAll(false);
+  },
+
+  onResetCharge() {
+    if (state.charge === 0) return;
+    state.charge = 0;
+    renderAll(false);
+  },
+});
+
+function renderAll(autoFrame) {
+  const el = ELEMENT_BY_Z.get(state.z);
+  const electrons = Math.max(0, el.z - state.charge);
+  const shells = getShellDistribution(electrons, state.charge === 0);
+
+  const bondProfile = getBondingProfile(el);
+
+  if (scene) {
+    scene.setAtom({
+      z: el.z,
+      protons: el.z,
+      neutrons: state.neutrons,
+      shells,
+      symbol: el.symbol,
+      bondProfile,
+      autoFrame,
+    });
+  }
+
+  ui.updateElementState(el, state.neutrons, state.charge, state.settings);
+}
+
+// Ініціалізація WebGL-сцени з перевіркою доступності
+const sceneContainer = document.getElementById('scene-container');
+if (typeof window.THREE === 'undefined' || typeof window.THREE.OrbitControls === 'undefined') {
+  ui.showWebGLFallback(
+    'Не вдалося завантажити бібліотеку Three.js з CDN (перевірте підключення до інтернету). Інтерактивна періодична таблиця та картки всіх 118 елементів продовжують працювати.'
+  );
+} else if (isWebGLAvailable()) {
+  try {
+    scene = new AtomScene(sceneContainer, {
+      onContextLost() {
+        ui.showWebGLFallback(
+          'Контекст WebGL було втрачено. Перезавантажте сторінку або перевірте налаштування апаратного прискорення браузера.'
+        );
+      },
+    });
+    scene.updateSettings(state.settings);
+  } catch (err) {
+    console.error('Помилка ініціалізації WebGL:', err);
+    ui.showWebGLFallback(
+      'Не вдалося запустити 3D-сцену Three.js (WebGL недоступний або заблокований). Ви все ще можете користуватися таблицею та переглядати дані всіх 118 елементів.'
+    );
+  }
+} else {
+  ui.showWebGLFallback(
+    'Ваш браузер або пристрій не підтримує WebGL, тому 3D-модель атома недоступна. Проте інтерактивна періодична таблиця та картки всіх 118 елементів працюють у повному обсязі.'
+  );
+}
+
+// Початкове відображення
+renderAll(true);
+
+// На невеликих екранах таблиця початково згорнута, щоб 3D-атом займав головний фокус
+if (window.innerWidth < 960) {
+  ui.setTableOpen(false);
+}
+
+// Підтримка переходу за хешем URL (напр. #79 для Ауруму)
+window.addEventListener('hashchange', () => {
+  const z = getInitialZ();
+  if (z !== state.z) {
+    const next = ELEMENT_BY_Z.get(z);
+    state.z = next.z;
+    state.neutrons = next.neutrons;
+    state.charge = 0;
+    renderAll(true);
+  }
+});
+
+    })();
+  </script>
+</body>
+</html>
